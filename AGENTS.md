@@ -1,86 +1,62 @@
 # Project Operating Instructions (`AGENTS.md`)
 
-> **1-Line Summary:** Repository-specific instructions for the DeepTutor personal fork (`v1.7.4`); inherits all universal workflow, confirmation-gate, documentation, and reporting rules from the global master `AGENTS.md` (`C:\Users\kazir\.agent-templates\AGENTS.md` / `https://github.com/Mostakim2005/.agent-templates`).
+> **Notice:** This project inherits user profile, confirmation gates, OS-default vs. Shared Libraries/Ecosystem Registry rules, GitHub-first CI/CD defaults, Top-Secret Local-Only rules, closed-loop `AUDITS.md`/`UIUX.md` and `Downloads\` report routing, pre-commit doc sync, and visual/doc standards from master `AGENTS.md`. Do not duplicate those rules here.
 
----
+## 1. Repository Classification & Tech Stack
 
-## 1. Project Identity, Tech Stack & Environment
+* **Project Name:** DeepTutor
+* **Project Identity:** A long-lived personal fork (`v1.7.4`) of `HKUDS/DeepTutor`: an agent-native tutoring app where CLI, WebSocket, and SDK requests share one durable turn service. The fork adds a browser export engine, extra subagent backends, model pinning/hiding, a local TTS provider, and Windows launcher/CLI-app fixes.
+* **Verification Mode:** `[GitHub-First (Remote Configured)]`
+* **Runtime / Language:** Python 3.11–3.14 (`pyproject.toml`; the local `.venv` is 3.12) with Typer and FastAPI; Node.js 22 LTS with Next.js 16, React 19, and TypeScript 5.
+* **Framework / Host:** FastAPI + uvicorn + WebSocket backend; Next.js App Router frontend; Electron 45 desktop shell in `apps/desktop/`.
+* **Target OS / Build Output:** Windows x64 primary; portable Electron package produced from `apps/desktop/`.
+* **Shared Libraries & Local Ports:** DeepTutor API `:8001`, Web `:3782`, RAG Manager `:27130`, Obsidian Agent Manager `:27125`, AnkiConnect `:8765`, CLIProxyAPI `:8317`, Ollama `:11434`, Paradee TTS `:8855`. Optional peers are discovered from `%USERPROFILE%\.local\share\ecosystem-registry.json`; do not add hardcoded user paths.
 
-- **Project:** DeepTutor Personal Fork (`v1.7.4`) — agent-native tutoring app where CLI, WebSocket, and SDK requests share one durable turn service; this fork adds a browser export engine, extra subagent backends, model pinning/hiding, and Windows launcher/CLI-app fixes.
-- **Tech Stack:**
-  - **Backend / CLI:** Python 3.12–3.14 (`.venv`), FastAPI (`deeptutor/api/`), Typer (`deeptutor_cli/`).
-  - **Frontend:** Next.js 16 / React 19 / TypeScript (`web/`), Vitest unit tests, Playwright E2E.
-  - **Desktop Wrapper:** Electron (`apps/desktop/`), Windows x64 primary target.
-- **Runtime Configuration:** Runtime settings live in user-owned JSON under `data/user/settings/`; project-root `.env` files are intentionally ignored.
+### Remotes, Branching & Licensing
 
----
+* **`origin`:** `https://github.com/Mostakim2005/DeepTutor` — push here.
+* **`upstream`:** `https://github.com/HKUDS/DeepTutor` — pull-only; **never** push to it.
+* **Upstream sync:** merge official release tags on `sync/vX.Y.Z`, verify, and fast-forward `main` only after explicit approval. Never pull `upstream/dev` unless instructed.
+* **Licensing exception:** `LICENSE` stays **Apache-2.0** because a fork cannot relicense upstream Apache-2.0 code. Preserve upstream credits in `THIRD_PARTY_NOTICES.md` and `CITATION.cff`.
 
-## 2. Remotes, Branching Guardrails & Licensing Exception
+## 2. Verification & Build Commands (Mirrored in CI)
 
-- **Git Remotes:**
-  - `origin`: `https://github.com/Mostakim2005/DeepTutor` (personal fork — push here).
-  - `upstream`: `https://github.com/HKUDS/DeepTutor` (official upstream — strictly pull-only; **never** push to `upstream`).
-- **Upstream Sync Workflow:** Merge official release tags onto a dedicated `sync/vX.Y.Z` branch, verify all gates, and only fast-forward `main` when explicitly confirmed by the user. Never pull `upstream/dev` unless explicitly instructed.
-- **Licensing & Attribution (Deliberate Exception to Default PolyForm Rule):** DeepTutor is a fork of Apache-2.0 upstream code, so `LICENSE` **must remain Apache-2.0** (a fork cannot relicense upstream Apache-2.0 code as PolyForm Noncommercial). Preserve upstream credits in `THIRD_PARTY_NOTICES.md` and keep the upstream citation in `CITATION.cff`.
+* **Python syntax:** `.venv/Scripts/python.exe -m compileall -q deeptutor deeptutor_cli` (Windows) or `python3 -m compileall -q deeptutor deeptutor_cli` (Linux/macOS)
+* **Python tests:** `.venv/Scripts/python.exe -m pytest -q` (requires the `dev` extras)
+* **Python lint / format:** `ruff check .` and `ruff format --check .`
+* **Frontend install:** `cd web && npm ci --legacy-peer-deps`
+* **Frontend type check:** `cd web && npm run typecheck`
+* **Frontend unit tests:** `cd web && npm run test:unit`
+* **Frontend node tests:** `cd web && npm run test:node`
+* **Frontend lint:** `cd web && npm run lint`
+* **Contracts / architecture / i18n:** `cd web && npm run contracts:check`, `npm run architecture:check`, `npm run i18n:check`
+* **Fast frontend gate:** `cd web && npm run check:fast`
+* **Full frontend gate:** `cd web && npm run check` (adds build + route budgets; used by `.github/workflows/tests.yml`)
+* **Repository hygiene:** `python scripts/check_workspace_hygiene.py` (CI) and `python scripts/check_repo_hygiene.py`
+* **Documentation parity:** `python scripts/check_docs_parity.py` (Stage 9 mirror; runs in `.github/workflows/docs-parity.yml`)
 
----
+## 3. Repository Directory Structure & Conventions
 
-## 3. Architecture in One Paragraph & Two Plugin Layers
+* `.github/workflows/` — Upstream CI (`tests.yml`, `modules.yml`, `repository-hygiene.yml`, release workflows) plus the fork-added `docs-parity.yml`.
+* `deeptutor/` — Python backend: turn engine, capabilities, runtime launcher, subagent backends, knowledge/RAG, voice adapters, and CLI-app manager.
+* `deeptutor_cli/` — Typer CLI entry points.
+* `web/` — Next.js 16 / React 19 frontend, locales (`web/locales/`), browser export engine (`web/lib/export/`, `web/features/export/`), and Vitest/Playwright suites (`web/tests/`).
+* `apps/desktop/` — Electron shell, packaged runtime verification, and desktop release tests.
+* `packages/chat-engine/` — Experimental TypeScript chat engine with its own boundary checks.
+* `scripts/` — Configuration wizard (`configure_ai.py`), hygiene checks, and the documentation parity checker.
+* `docs/` — Search-first Markdown suite: `PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, and deep dives under `docs/modules/`.
+* `docs-for-dev/` — **Upstream-owned** developer handbook. Do not add fork notes here; upstream merges own this tree.
+* `preview/` — On-demand temporary HTML visual previews only (create when requested; never permanent documentation).
 
-Entry points (`deeptutor_cli/main.py`, `deeptutor/api/routers/unified_ws.py`, `deeptutor/app/`) submit to `TurnApplicationService` in `deeptutor/app/service.py`. It persists the turn, then `TurnEngine` routes a `UnifiedContext` through `ChatOrchestrator` to one capability in `deeptutor/capabilities/`. Capabilities mount authorized tools from `deeptutor/runtime/registry/`, emit events on a per-turn `StreamBus`, and return through `emit_capability_result`.
+## 4. Critical Trap Pointers (1-Line Warnings Only)
 
-- **Tools (Level 1):** Single operations the model selects. `USER_TOGGLEABLE_TOOL_NAMES` in `deeptutor/tools/builtin/__init__.py` is the authoritative toggle list. Context-gated tools are declared by `CONFIGURABLE_BUILTIN_TOOL_NAMES` and mounted through `ToolMountFlags` in `deeptutor/agents/_shared/tool_composition.py`.
-- **Capabilities (Level 2):** Turn-owning pipelines: `chat`, `ask_questions`, `deep_solve`, `deep_question`, `deep_research`, `visualize`, `math_animator`, `mastery_path`, `immersive_reading`, `video_lesson`.
-
----
-
-## 4. Repository Directory Layout
-
-- `deeptutor/` — Python backend, turn engine, capabilities, runtime launcher, subagent backends, and CLI-app manager.
-- `deeptutor_cli/` — Typer CLI entry points.
-- `web/` — Next.js 16 / React 19 frontend, locales (`web/locales/`), browser export engine (`web/lib/export/`, `web/features/export/`), and Vitest/Playwright suites (`web/tests/`).
-- `apps/desktop/` — Electron desktop shell.
-- `docs/` — Search-first project documentation suite (no `INDEX.md`):
-  - `docs/PRODUCT.md` — User intentions, feature checklist, and merge wishlist.
-  - `docs/ARCHITECTURE.md` — Subsystem diagrams, tech-stack rationale, and extension recipes.
-  - `docs/DECISIONS_AND_TRAPS.md` — Architectural pivots (`[DECIDED BY: HUMAN|AGENT]`) and engineering landmines.
-  - `docs/VISUAL_LOG.md` — Obsidian- & GitHub-compatible color-coded Mermaid flowcharts for features and changes.
-  - `docs/DEFECT_LOG.md` — Migrated fork audit defect history.
-- `preview/` — On-demand temporary HTML visual previews only (never treated as permanent documentation).
-
----
-
-## 5. Local Customizations (Do Not Regress)
-
-| Area | Where | Why it exists |
-| --- | --- | --- |
-| Export engine & snapshot guard | `web/lib/export/`, `web/features/export/ExportChatModal.tsx`, `web/tests/lib/export-snapshots.spec.ts` | Seven formats with element toggles, OMML equations, vector PDF, deterministic golden snapshot suite (`L-09`), and update resilience. |
-| LaTeX normalisation patches | `web/lib/latex-normalize.ts` (`wrapBareEnvironments`), `web/lib/latex.ts` (`findDisplayClose`), `web/lib/markdown-display.ts` (`PROTECTED_SPAN_REGEX`) | Targeted fixes on top of the upstream pipeline: never re-wrap an environment already inside a math block, tolerate blank lines in display math while bailing on prose, and protect inline math from the markdown pass. |
-| Model preferences | `data/user/settings/model_preferences.json`, `deeptutor/services/subagent/model_preferences.py`, `deeptutor/api/routers/settings.py` | Friendly names, star pinning, hidden-model drawer, locked atomic writes. |
-| Subagents | `deeptutor/services/subagent/` | Command Code, OpenCode, Antigravity, DeepSeek Harness, and per-connection model/effort overrides. |
-| Windows launcher | `deeptutor/runtime/launcher.py` | Detached start without console leaks; `CREATE_NO_WINDOW` fallback; `close_fds=True`. |
-| CLI apps | `deeptutor/services/cli_apps/` | `uv`/`venv` install parity via shared `_env_bin_dir()`, per-app environments, Windows `.cmd`/`.bat` prefix-root resolution. |
-| Workspaces & skills | `deeptutor/services/workspace/`, `data/user/workspaces/*/skills/` | STEM & Engineering and Polymath & Cognitive, Zettelkasten/LightRAG, and personas under `data/user/workspace/personas/` (`layman` carries the Feynman-style explanation contract). |
-
----
-
-## 6. Mandatory Verification Commands
-
-- **Python syntax:** `.venv/Scripts/python.exe -m compileall -q deeptutor deeptutor_cli` (or `python3 -m compileall -q deeptutor deeptutor_cli` on Linux/macOS)
-- **Frontend types:** `cd web && npm run typecheck`
-- **Frontend i18n parity & audit:** `cd web && npm run i18n:check`
-- **Frontend unit & export snapshot tests:** `cd web && npm run test:unit`
-- **Frontend full fast gate:** `cd web && npm run check:fast`
-- **Optional (when `dev` extras are installed):** `.venv/Scripts/python.exe -m pytest -q`, `ruff check .`, `ruff format --check .`
-
----
-
-## 7. Critical Trap Pointers (`docs/DECISIONS_AND_TRAPS.md`)
-
-- **Never take upstream wholesale in custom subsystems** (`web/lib/export/`, `web/features/export/`, `deeptutor/services/subagent/`, model-preference routes) — see `[TRAP: Taking Upstream Wholesale in Custom Subsystems]`.
-- **Never collapse Windows Node resolution to `<prefix>/bin`** — Windows npm shims live at the prefix root as `.cmd`/`.bat` — see `[TRAP: Windows npm Shims Live at the Prefix Root]`.
-- **Never inline venv interpreter path math** — `interpreter_path()` and `bin_dir()` must share `_env_bin_dir()` — see `[TRAP: Duplicate Interpreter Path Math]`.
-- **Never add `.env` loading as a configuration source** — runtime settings live in `data/user/settings/` — see `[TRAP: Treating .env as Application Configuration]`.
-- **Never re-wrap already-normalized LaTeX** — keep `wrapBareEnvironments` idempotent — see `[TRAP: Re-Wrapping Already-Normalized LaTeX]`.
-- **Never remove the `CREATE_NO_WINDOW` fallback** — keep `getattr(subprocess, "CREATE_NO_WINDOW", ...)` in `launcher.py` — see `[TRAP: Assuming CREATE_NO_WINDOW Exists]`.
-- **Never use line numbers as documentation anchors** — always cite file paths paired with function, class, or variable names — see `[TRAP: Line Numbers as Documentation Anchors]`.
+* **`[TRAP: Taking Upstream Wholesale in Custom Subsystems]`:** Never accept upstream wholesale in export, subagent, or model-preference code — see `docs/DECISIONS_AND_TRAPS.md`.
+* **`[TRAP: Windows npm Shims Live at the Prefix Root]`:** Never collapse Windows Node resolution to `<prefix>/bin` — `.cmd`/`.bat` shims live at the prefix root.
+* **`[TRAP: Duplicate Interpreter Path Math]`:** Never inline venv interpreter math; `interpreter_path()` and `bin_dir()` share `_env_bin_dir()`.
+* **`[TRAP: Treating .env as Application Configuration]`:** Never add `.env` loading; runtime settings live in `data/user/settings/`.
+* **`[TRAP: Re-Wrapping Already-Normalized LaTeX]`:** Never wrap an environment already inside a math block; the normalizer must stay idempotent.
+* **`[TRAP: Assuming CREATE_NO_WINDOW Exists]`:** Keep the `getattr(subprocess, "CREATE_NO_WINDOW", ...)` fallback in the launcher.
+* **`[TRAP: Line Numbers as Documentation Anchors]`:** Never cite line numbers; use `path/to/file.ext :: symbolName`.
+* **`[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`:** Never fetch `:8765` from the browser, default new listeners to `0.0.0.0`, or hardcode personal paths.
+* **`[TRAP: Duplicate Table Rendering in Export Builders]`:** Never re-parse table markdown inside a builder; the adapter extracts tables once.
+* **`[TRAP: Passing Unsupported Reasoning Effort to a Subagent]`:** Always resolve effort through the shared fallback ladder before invoking a CLI harness.

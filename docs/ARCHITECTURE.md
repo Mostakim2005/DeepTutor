@@ -1,321 +1,236 @@
-# System Architecture (`ARCHITECTURE.md`)
-> **1-Line Summary:** Plain-English visual map of how DeepTutor works, why each layer exists, and step-by-step recipes for changing it safely.
+# System Architecture & Visual Flows (`ARCHITECTURE.md`)
+
+> **1-Line Summary:** Single living visual map of how DeepTutor works, why each layer exists, canonical implementation anchors, color-coded subsystem flows, and safe extension recipes. *(Build and test commands live in root `AGENTS.md`; deep dives live in `docs/modules/`.)*
 
 ## 1. High-Level Visual System Map
 
+* **Plain-English Overview:** Every surface submits a turn to one durable application service. That service persists the turn, routes it through a turn engine and orchestrator to exactly one capability, and streams events back through a per-turn bus. Capabilities mount only authorized tools, and optional feature services (subagents, knowledge, export, CLI apps) hang off that core.
+
 ```mermaid
 flowchart TB
-    subgraph Entry["Entry points"]
-        CLI["Typer CLI<br/>deeptutor_cli/main.py"]
-        WS["WebSocket /ws<br/>api/routers/unified_ws.py"]
-        SDK["Python SDK<br/>deeptutor/app"]
-    end
+    classDef startNode fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef processNode fill:#0f766e,stroke:#115e59,color:#ffffff
+    classDef storeNode fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef guardNode fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
 
-    subgraph Durable["Durable application layer"]
-        APP["TurnApplicationService<br/>persist, admit, replay"]
-        STORE["Session store +<br/>runtime coordinator"]
-    end
+    C([CLI / WebSocket / SDK]):::startNode -->|"submit turn"| APP[TurnApplicationService]:::processNode
+    APP -->|"record admission"| STORE[(Session store)]:::storeNode
+    APP -->|"route"| TE[TurnEngine]:::processNode
+    TE -->|"orchestrate"| ORCH[ChatOrchestrator]:::processNode
+    ORCH -->|"select one"| CAP[Capability]:::processNode
+    CAP -->|"mount authorized"| TOOLS[ToolRegistry]:::processNode
+    CAP -->|"emit events"| BUS[StreamBus]:::processNode
+    BUS -->|"persist"| STORE
+    STORE -->|"replay on reconnect"| C
+    CAP -->|"delegate"| SUB[Subagent backends]:::processNode
+    CAP -->|"retrieve"| RAG[Knowledge / LightRAG]:::processNode
+    UI([Web UI]):::startNode -->|"loads export engine"| EXP[Export builders]:::processNode
+    EXP -->|"downloads"| FILE([Local file]):::storeNode
+    SETTINGS[data/user/settings]:::storeNode -.->|"runtime config"| APP
+    DOTENV[Project .env]:::guardNode -.->|"never read at runtime"| APP
 
-    subgraph Engine["Turn engine"]
-        TE["TurnEngine"]
-        ORCH["ChatOrchestrator"]
-        BUS["Per-turn StreamBus"]
+    subgraph Legend["Legend (Color Guide)"]
+        L1([Blue = Entry / Trigger]):::startNode
+        L2[Teal = Core processing]:::processNode
+        L3[(Green = Durable output)]:::storeNode
+        L4[Red = Forbidden path]:::guardNode
     end
-
-    subgraph Plugin["Two-layer plugin model"]
-        CAP["CapabilityRegistry<br/>turn-owning pipelines"]
-        TOOLS["ToolRegistry<br/>model-selected tools"]
-    end
-
-    subgraph Feature["Feature services"]
-        SUB["Subagent connectors"]
-        RAG["Knowledge / LightRAG"]
-        EXP["Browser export engine"]
-        CLIAPP["CLI apps runtime"]
-    end
-
-    CLI --> APP
-    WS --> APP
-    SDK --> APP
-    APP <--> STORE
-    APP --> TE
-    TE --> ORCH
-    ORCH --> CAP
-    CAP --> TOOLS
-    CAP --> SUB
-    CAP --> RAG
-    CAP --> BUS
-    BUS --> STORE
-    STORE -->|replay| WS
-    EXP -.browser only.-> WS
-    CLIAPP --> TOOLS
 ```
 
-The important invariant: entry points never instantiate an orchestrator directly. Persistence, submission identity, cancellation, replay, and recovery belong to the shared application/runtime path.
+The invariant: entry points never instantiate an orchestrator directly. Persistence, submission identity, cancellation, replay, and recovery belong to the shared application/runtime path.
 
 ## 2. Tech Stack & Why We Chose It
 
 | Layer | Tool / Library | Plain-English Reason Why |
-| --- | --- | --- |
-| Backend runtime | Python 3.12–3.14 | The upstream project targets these versions; the local venv is 3.12 on Windows. |
+| :--- | :--- | :--- |
+| Backend runtime | Python 3.11–3.14 | `pyproject.toml` supports 3.11 through 3.14; the local venv is 3.12. |
 | API / streaming | FastAPI + uvicorn + WebSocket | One process serves REST and the unified turn socket, so replay and auth share a boundary. |
-| CLI | Typer | Thin commands that call the same application service as the web app. |
-| Frontend | Next.js 16 + React 19 | App Router pages compose feature slices; the dependency rules forbid cycles and upward imports. |
-| Styling | Tailwind-style tokens + CSS variables | Light/dark themes must keep WCAG contrast without inverting text. |
-| Desktop | Electron shell in `apps/desktop/` | Ships the same core without a separate UI implementation. |
-| Export | Pure TypeScript builders, zero runtime deps | Runs in the browser, survives upstream Python changes, and needs no server or API key. |
-| Knowledge graph | Local LightRAG | Keeps embeddings and graph data on the learner's machine. |
-| Tests | pytest, Vitest, Playwright, dependency-cruiser | Each layer has its own fast check; the web check runs without a backend. |
+| CLI | Typer | Thin commands call the same application service as the web app. |
+| Frontend | Next.js 16 + React 19 + TypeScript 5 | App Router pages compose feature slices; dependency rules forbid cycles and upward imports. |
+| Styling | Tailwind-style tokens + CSS variables | Light/dark themes keep WCAG contrast without inverting text. |
+| Desktop | Electron 45 in `apps/desktop/` | Ships the same core without a second UI implementation. |
+| Export | `docx`, `pdf-lib` + `@pdf-lib/fontkit`, browser print | Word and PDF use vetted OSS builders; XLSX stays a small OOXML zip; print handles every script. |
+| Knowledge | Local LightRAG | Keeps embeddings and graph data on the learner's machine. |
+| Tests | pytest, Vitest, Playwright, dependency-cruiser | Each layer has a fast check; the web gate runs without a backend. |
 
-## 3. Core Subsystems & Engineering Tricks
+## 3. Core Subsystems & Visual Feature Flows
 
 ### [SUBSYSTEM: Durable Turn Execution] | Aliases: turn service, replay, reconnect, session recovery, stream bus
 > **1-Line Summary:** A turn is admitted once, executed once, persisted as events, and replayed to any adapter that attaches later.
-
-* **How It Works (Plain English):** The CLI, socket, or SDK submits a request to `TurnApplicationService`. The service records the turn, asks `TurnEngine` to route the `UnifiedContext`, and lets `ChatOrchestrator` pick a capability. The capability emits events onto a per-turn `StreamBus`; the runtime stores them as it goes. A reconnecting client asks for the same turn and receives the stored events instead of a second model call.
-* **Data Flow Diagram:**
+* **Links:** `[FLOW: Turn Submission and Replay]`, `[FEATURE: Agent-Native Turn Pipeline]`, `[TRAP: Treating .env as Application Configuration]`
+* **Plain-English Walkthrough:** A surface submits a request; the service records it before execution, the engine routes it to one capability, and every event is stored as it streams. A reconnecting client asks for the same turn and gets stored events instead of a second model call.
 
 ```mermaid
-sequenceDiagram
-    participant C as Client
-    participant A as TurnApplicationService
-    participant E as TurnEngine
-    participant P as Capability
-    participant B as StreamBus
-    participant S as Session store
-    C->>A: submit turn
-    A->>S: record admission
-    A->>E: execute UnifiedContext
-    E->>P: route capability
-    P->>B: emit events
-    B->>S: persist events
-    S-->>C: replay on reconnect
-    P-->>A: capability result + cost summary
+flowchart LR
+    classDef startNode fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef processNode fill:#0f766e,stroke:#115e59,color:#ffffff
+    classDef storeNode fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef trapNode fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
+
+    C([CLI / WS / SDK]):::startNode -->|"submit"| A[TurnApplicationService]:::processNode
+    A -->|"record admission"| S[(Session store)]:::storeNode
+    A -->|"execute"| E[TurnEngine]:::processNode
+    E -->|"route context"| P[Capability]:::processNode
+    P -->|"emit"| B[StreamBus]:::processNode
+    B -->|"persist"| S
+    S -->|"replay on reconnect"| C
+    P -.->|"crash before persist"| G[Recovery path]:::trapNode
+
+    subgraph Legend["Legend (Color Guide)"]
+        L1([Blue = Entry / Trigger]):::startNode
+        L2[Teal = Processing]:::processNode
+        L3[(Green = Durable storage)]:::storeNode
+        L4[Red = Failure guard]:::trapNode
+    end
 ```
 
-* **Code Anchors (Grep Targets):**
-  * `deeptutor/app/service.py` -> `TurnApplicationService`
-  * `deeptutor/runtime/turn_engine.py` -> `TurnEngine`
-  * `deeptutor/runtime/orchestrator.py` -> `ChatOrchestrator`
-  * `deeptutor/runtime/stream_bus.py` -> `StreamBus`
-  * `deeptutor/core/context.py` -> `UnifiedContext`
+* **Code Anchors:**
+  * `deeptutor/app/service.py :: TurnApplicationService`
+  * `deeptutor/runtime/turn_engine.py :: TurnEngine`
+  * `deeptutor/runtime/orchestrator.py :: ChatOrchestrator`
+  * `deeptutor/runtime/stream_bus.py :: StreamBus`
+  * `deeptutor/core/context.py :: UnifiedContext`
 
 ### [SUBSYSTEM: Capability and Tool Composition] | Aliases: tools vs capabilities, plugin model, mount flags, registry
 > **1-Line Summary:** A tool is one function the model may call; a capability owns the whole turn and decides which tools are mounted.
+* **Links:** `[FLOW: Capability Turn Execution]`, `[FLOW: Tool Authorization and Mounting]`, `[FEATURE: Tool Registry & Context Gating]`
+* **Code Anchors:**
+  * `deeptutor/runtime/registry/capability_registry.py :: get_capability_registry`
+  * `deeptutor/agents/_shared/tool_composition.py :: ToolMountFlags`
+  * `deeptutor/agents/_shared/capability_result.py :: emit_capability_result`
+* **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
-* **How It Works (Plain English):** `CapabilityRegistry` maps a normalized context to one turn-owning capability. `ToolRegistry` exposes single operations. The shared composition module turns context, user toggles, and capability requirements into a `ToolMountFlags` set, so a sensitive tool cannot appear merely because the model asked for it.
-* **Data Flow Diagram:**
-
-```mermaid
-flowchart LR
-    CTX["UnifiedContext"] --> CAPSEL["Capability selection"]
-    SET["User tool toggles"] --> COMP["Tool composition"]
-    CAPSEL --> COMP
-    COMP --> MOUNT["Authorized tool set"]
-    MOUNT --> LOOP["Agent loop"]
-    LOOP --> RESULT["emit_capability_result"]
-```
-
-* **Code Anchors (Grep Targets):**
-  * `deeptutor/runtime/registry/` -> tool and capability registries
-  * `deeptutor/tools/builtin/__init__.py` -> `USER_TOGGLEABLE_TOOL_NAMES`
-  * `deeptutor/agents/_shared/tool_composition.py` -> `ToolMountFlags`
-  * `deeptutor/agents/_shared/capability_result.py` -> `emit_capability_result`
-
-### [SUBSYSTEM: Subagent Connectors] | Aliases: Command Code, OpenCode, Antigravity, DeepSeek Harness, handoff
+### [SUBSYSTEM: Subagent Connectors] | Aliases: Command Code, OpenCode, Antigravity, DeepSeek Harness, ACP, handoff
 > **1-Line Summary:** External coding agents are adapted behind one backend interface, with per-connection model and reasoning-effort settings.
+* **Links:** `[FLOW: Subagent Consultation]`, `[FEATURE: Subagent Backends]`, `[TRAP: Passing Unsupported Reasoning Effort to a Subagent]`
+* **Code Anchors:**
+  * `deeptutor/services/subagent/registry.py :: _BACKENDS`
+  * `deeptutor/services/subagent/command_code.py :: CommandCodeBackend`
+  * `deeptutor/capabilities/subagent/binding.py :: connection_for_turn`
+* **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
-* **How It Works (Plain English):** Each backend owns its process or HTTP transport, session creation, transcript parsing, and error mapping. `binding.py` reads the composer's chosen connection and model for the current turn; `model_preferences.py` supplies display names and pin/hide state. A handoff capability copies the chosen model and effort into the delegated request.
-* **Data Flow Diagram:**
-
-```mermaid
-sequenceDiagram
-    participant U as Composer
-    participant H as connection_for_turn
-    participant R as Subagent registry
-    participant B as Backend
-    U->>H: subagent + model + effort
-    H->>R: resolve backend
-    R->>B: run session
-    B-->>U: streamed transcript
-```
-
-* **Code Anchors (Grep Targets):**
-  * `deeptutor/services/subagent/registry.py` -> backend registry
-  * `deeptutor/services/subagent/command_code.py` -> `CommandCodeBackend`
-  * `deeptutor/services/subagent/opencode_family.py` -> `OpencodeFamilyBackend`
-  * `deeptutor/capabilities/subagent/binding.py` -> `connection_for_turn`
-  * `deeptutor/services/subagent/model_preferences.py` -> `load_model_preferences`
-
-### [SUBSYSTEM: Browser Export Pipeline] | Aliases: docx, xlsx, pdf, html, markdown, export modal
-> **1-Line Summary:** The export modal gathers scope and element choices, then pure TypeScript builders assemble downloadable files without a server.
-
-* **How It Works (Plain English):** `ExportChatModal` collects message range, role filters, and element toggles. `exportSession` normalizes the conversation into an export model and calls the requested builder. Word output is a hand-built OOXML zip with native tables and OMML equations; Excel is a real workbook with one sheet per table; HTML is standalone; PDF uses the browser print engine for vector text and pagination.
-* **Data Flow Diagram:**
+### [SUBSYSTEM: Browser Export Pipeline] | Aliases: docx, xlsx, pdf, html, markdown, export modal, anki csv
+> **1-Line Summary:** The export modal gathers scope and element choices; the adapter normalizes messages and tables once; pure browser builders assemble downloadable files without a server.
+* **Links:** `[FLOW: Conversation Export]`, `[FLOW: Export Presets and Anki Cards]`, `[FEATURE: Multi-Format Export Engine]`, `[TRAP: Duplicate Table Rendering in Export Builders]`
+* **Plain-English Walkthrough:** `ExportChatModal` collects message range, role filters, and element toggles. `normalizeMessages` extracts tables once and hands builders table-free prose plus a structured `tables` array, so no builder re-parses the message body. DOCX uses `docx`, PDF uses `pdf-lib` with a print fallback, and XLSX remains a small OOXML zip.
 
 ```mermaid
 flowchart LR
-    MODAL["ExportChatModal"] --> OPTS["range + roles + elements"]
-    OPTS --> EXP["exportSession"]
-    EXP --> DOCX["docx-builder"]
-    EXP --> XLSX["xlsx-builder"]
-    EXP --> HTML["html-builder"]
-    EXP --> PDF["printPublicationPdf"]
-    EXP --> MD["markdown-builder"]
-    DOCX --> BLOB["download"]
-    XLSX --> BLOB
-    HTML --> BLOB
-    PDF --> BLOB
-    MD --> BLOB
+    classDef startNode fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef processNode fill:#0f766e,stroke:#115e59,color:#ffffff
+    classDef storeNode fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef trapNode fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
+
+    M([ExportChatModal]):::startNode -->|"range + roles + elements"| A[adapter.normalizeMessages]:::processNode
+    A -->|"cleaned text"| B[Format builders]:::processNode
+    A -->|"tables[]"| B
+    B -->|"seven formats"| D([Local download]):::storeNode
+    B -.->|"non-Latin without font bytes"| P[Vector print path]:::trapNode
+
+    subgraph Legend["Legend (Color Guide)"]
+        L1([Blue = User trigger]):::startNode
+        L2[Teal = Normalize and build]:::processNode
+        L3([Green = Downloaded file]):::storeNode
+        L4[Red = Script fallback]:::trapNode
+    end
 ```
 
-* **Code Anchors (Grep Targets):**
-  * `web/features/export/ExportChatModal.tsx` -> `ExportChatModal`
-  * `web/lib/export/exporter.ts` -> `exportSession`, `printPublicationPdf`
-  * `web/lib/export/docx-builder.ts` -> `buildDocx`, `wordTable`
-  * `web/lib/export/html-builder.ts` -> `buildPublicationHtml`
-  * `web/lib/latex-normalize.ts` -> `wrapBareEnvironments`
+* **Code Anchors:**
+  * `web/features/export/ExportChatModal.tsx :: ExportChatModal`
+  * `web/lib/export/adapter.ts :: normalizeMessages`
+  * `web/lib/export/exporter.ts :: exportSession`
+  * `web/lib/export/docx-builder.ts :: buildDocxBlob`
+  * `web/lib/export/pdf-builder.ts :: buildPdfBlob`
+* **Full Detail:** [export-engine.md](modules/export-engine.md)
 
 ### [SUBSYSTEM: Windows Runtime and CLI Apps] | Aliases: detached launcher, CREATE_NO_WINDOW, venv, uv, npm shims
 > **1-Line Summary:** Windows needs explicit creation flags and platform-specific executable directories; both are centralized so install and launch cannot disagree.
+* **Links:** `[FLOW: Windows Launch and CLI App Install]`, `[FEATURE: Windows Detached Launcher]`, `[FEATURE: CLI Apps Runtime]`, `[TRAP: Assuming CREATE_NO_WINDOW Exists]`
+* **Code Anchors:**
+  * `deeptutor/runtime/launcher.py :: _launch_detached`
+  * `deeptutor/services/cli_apps/installer.py :: _steps`
+  * `deeptutor/services/cli_apps/paths.py :: _env_bin_dir`
+* **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
-* **How It Works (Plain English):** `_launch_detached` spawns a worker with `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`, using a `getattr` fallback for platforms whose `subprocess` lacks the constant. CLI apps install into one environment per app. `interpreter_path` and `bin_dir` share `_env_bin_dir`, so the interpreter used for `pip` and the directory entry points are written to always match. Windows Node prefixes are special-cased because npm writes `.cmd` shims at the prefix root, not under `bin/`.
-* **Data Flow Diagram:**
+### [SUBSYSTEM: Pentagram and RAG Manager Bridge] | Aliases: pentagram, rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee
+> **1-Line Summary:** The current seam keeps knowledge and integrations local; the planned loopback bridge adds `RAG Manager` (`:27130`), live+disk Obsidian (`:27125`), a server-side Anki proxy (`:8765`), and registry-driven peers.
+* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`, `[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`
+* **Code Anchors:**
+  * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
+  * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`
+  * `deeptutor/api/run_server.py :: uvicorn.run`
+* **Full Detail:** [pentagram-audit-and-upgrades.md](modules/pentagram-audit-and-upgrades.md)
 
-```mermaid
-flowchart TB
-    START["start command"] --> FLAGS["creation flags"]
-    FLAGS --> WORKER["detached worker"]
-    CATALOG["app catalog"] --> ENV["per-app env"]
-    ENV --> UV["uv fast path"]
-    ENV --> VENV["venv fallback"]
-    UV --> IP["interpreter_path"]
-    VENV --> IP
-    IP --> BIN["bin_dir"]
-    BIN --> EXEC["executable_path"]
-```
+### [FLOW: Turn Submission and Replay] | Aliases: submit turn, reconnect, replay, session recovery
+> **1-Line Summary:** A submitted turn is admitted once, persisted as events, and replayed to a reconnecting client without a second model call.
+* **Links:** `[FEATURE: Agent-Native Turn Pipeline]`, `[SUBSYSTEM: Durable Turn Execution]`
+* **Plain-English Walkthrough:** The surface submits, the application service records, the engine executes, and the stream bus persists every event for replay.
+* **Code Anchors:**
+  * `deeptutor/app/service.py :: TurnApplicationService`
+  * `deeptutor/runtime/stream_bus.py :: StreamBus`
 
-* **Code Anchors (Grep Targets):**
-  * `deeptutor/runtime/launcher.py` -> `_launch_detached`, `_spawn`, `DETACHED_WORKER_ENV`
-  * `deeptutor/services/cli_apps/installer.py` -> `_steps`
-  * `deeptutor/services/cli_apps/paths.py` -> `interpreter_path`, `bin_dir`, `executable_path`
+### [FLOW: Capability Turn Execution] | Aliases: capability pipeline, stage progress, result envelope
+> **1-Line Summary:** One capability owns the turn, runs its stages, and closes through the shared result envelope with cost data.
+* **Links:** `[FEATURE: Capability Suite]`, `[SUBSYSTEM: Capability and Tool Composition]`
+* **Plain-English Walkthrough:** The orchestrator selects a capability from the normalized context; the capability emits stage events and returns one envelope.
+* **Code Anchors:**
+  * `deeptutor/runtime/orchestrator.py :: ChatOrchestrator`
+  * `deeptutor/runtime/registry/capability_registry.py :: get_capability_registry`
 
-### [SUBSYSTEM: Documentation and Agent Protocol] | Aliases: PRODUCT.md, ARCHITECTURE.md, traps, aliases, search-first docs
-> **1-Line Summary:** Documentation is a grep-friendly knowledge base with self-descriptive headers, so an agent reads only what the current task needs.
+### [FLOW: Tool Authorization and Mounting] | Aliases: tool toggle, context gate, mount flags, sensitive tool
+> **1-Line Summary:** User toggles plus capability requirements produce the authorized tool set; an ungranted tool never reaches the model.
+* **Links:** `[FEATURE: Tool Registry & Context Gating]`, `[SUBSYSTEM: Capability and Tool Composition]`
+* **Plain-English Walkthrough:** The composition layer intersects the user's toggles with context gates and capability requirements, then mounts only the resulting tools.
+* **Code Anchors:**
+  * `deeptutor/agents/_shared/tool_composition.py :: ToolMountFlags`
+  * `deeptutor/tools/builtin/__init__.py :: USER_TOGGLEABLE_TOOL_NAMES`
 
-* **How It Works (Plain English):** Every documented item starts with a typed slug plus everyday aliases and a one-line summary. Agents scan headers and summaries first, then open only the matching section. Code is referenced by path and symbol, never by line number, because line numbers rot with every merge.
-* **Code Anchors (Grep Targets):**
-  * `docs/PRODUCT.md` -> feature intent
-  * `docs/ARCHITECTURE.md` -> subsystem mechanics
-  * `docs/DECISIONS_AND_TRAPS.md` -> pivots and landmines
-  * `docs/VISUAL_LOG.md` -> Markdown-native color-coded Mermaid flowcharts
-  * `AGENTS.md` -> repository-specific instructions and project map
+### [FLOW: Model Catalog and Preferences] | Aliases: model picker, pin, hide, custom catalog, effort fallback, configure-ai
+> **1-Line Summary:** The composer reads a merged, user-overridable model catalog and writes pin/hide/effort preferences through locked, human-editable JSON.
+* **Links:** `[FEATURE: Model Preferences, Pinning & Hiding]`, `[FEATURE: Subagent Model Catalog & Composer Badges]`, `[DECISION: Human-Editable JSON for Model Preferences]`
+* **Plain-English Walkthrough:** Catalog discovery merges built-in models with user overrides; preferences are cached by file stamp and mutated under a lock.
+* **Code Anchors:**
+  * `deeptutor/services/subagent/custom_catalog.py :: load_custom_catalogs`
+  * `deeptutor/services/subagent/model_preferences.py :: load_model_preferences`
+  * `web/components/chat/home/ModelSelector.tsx :: ModelOptionRow`
 
-### [SUBSYSTEM: Merge Compatibility Boundary] | Aliases: requestVoid, Tooltip, render-time state, generated contracts, i18n parity
-> **1-Line Summary:** Custom UI in this fork must pass the same shared-client, accessibility, contract, and locale gates as upstream code, or a clean merge still fails verification.
+### [FLOW: Subagent Consultation] | Aliases: handoff, external coding agent, transcript stream, effort override
+> **1-Line Summary:** A composer choice resolves to one backend and one model/effort pair, then streams a transcript back into the chat.
+* **Links:** `[FEATURE: Subagent Backends]`, `[SUBSYSTEM: Subagent Connectors]`
+* **Plain-English Walkthrough:** Binding resolves the backend and normalizes effort before any process starts; failures are surfaced, not hidden.
+* **Code Anchors:**
+  * `deeptutor/capabilities/subagent/binding.py :: connection_for_turn`
+  * `deeptutor/services/subagent/registry.py :: get_backend`
 
-* **How It Works (Plain English):** Upstream v1.7.2 added architecture and i18n gates. Raw `fetch` calls, native `title` hints, and effect-based prop sync are rejected even when the behavior is correct. The fork conforms at the boundary: mutations use `requestVoid`, hints use the shared `Tooltip`, model selection is derived during render, contracts are regenerated, and new strings exist in every locale. Local behavior stays the same; only the integration surface changes.
+### [FLOW: Windows Launch and CLI App Install] | Aliases: start server, detached worker, uv install, venv install, npm prefix
+> **1-Line Summary:** Launch and install share platform path helpers so the interpreter used for installation is the one used at runtime.
+* **Links:** `[FEATURE: Windows Detached Launcher]`, `[FEATURE: CLI Apps Runtime]`, `[SUBSYSTEM: Windows Runtime and CLI Apps]`
+* **Plain-English Walkthrough:** The launcher uses explicit creation flags; the installer resolves one environment and one executable path per app.
+* **Code Anchors:**
+  * `deeptutor/runtime/launcher.py :: _launch_detached`
+  * `deeptutor/services/cli_apps/installer.py :: _steps`
+  * `deeptutor/services/cli_apps/paths.py :: interpreter_path`
 
-* **v1.7.3 Intake Note:** Locale files now diverge far enough that a text-level merge of `web/locales/*/app.json` corrupts the JSON (verified: every conflicted locale fails to parse). Locale collisions are therefore resolved at key level instead — load both sides as objects, deep-merge with local keys winning, re-serialize with `indent=2` and `ensure_ascii=False`. That combination round-trips upstream files byte-for-byte, so the merge diff stays reviewable.
+### [FLOW: Workspace and Skill Loading] | Aliases: workspace switcher, scoped skills, personas, Zettelkasten
+> **1-Line Summary:** A workspace scopes resources, skills, and knowledge while sharing settings and subagents with the other workspace.
+* **Links:** `[FEATURE: Dual Learning Workspaces]`, `[FEATURE: Learning Skills & Personas]`
+* **Plain-English Walkthrough:** The workspace catalog resolves the active workspace; resource validation narrows skills and knowledge to that workspace for the turn.
+* **Code Anchors:**
+  * `deeptutor/services/workspace/catalog.py :: WorkspaceCatalogMixin`
+  * `deeptutor/services/workspace/resources.py :: WorkspaceResources`
 
-### [SUBSYSTEM: Export Pipeline Ownership] | Aliases: export adapter, table extraction, pdf routes, script coverage, size guard
-> **1-Line Summary:** The adapter owns normalisation and table extraction; each builder renders the normalised object and never re-parses the message body.
+### [FLOW: Local TTS Playback] | Aliases: Paradee TTS, voice picker, silent auto-start, port 8855
+> **1-Line Summary:** Choosing a Paradee voice lazily starts the local speech service and falls back cleanly when it is unavailable.
+* **Links:** `[FEATURE: Local Paradee TTS Integration]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`
+* **Plain-English Walkthrough:** The adapter checks the port, starts the service only when needed, and speaks through the OpenAI-compatible `/v1/audio/speech` endpoint.
+* **Code Anchors:**
+  * `deeptutor/services/voice/adapters/paradee.py :: ParadeeTTSAdapter`
+  * `deeptutor/services/config/provider_runtime.py :: TTS_PROVIDERS`
 
-* **How It Works (Plain English):** `normalizeMessages` converts raw chat messages into `NormalizedExportMessage` once. Table extraction happens *there*, and the message body it returns has the table markdown removed. Builders therefore receive two separate things — table-free prose and a structured `tables` array — and each renders both natively. When the body still contained the original markdown, DOCX and PDF printed the table twice.
-* **Data Flow Diagram:**
+## 4. Recipes: How to Add New Things Safely
 
-```mermaid
-flowchart LR
-    RAW["raw chat messages"] --> NORM["adapter.normalizeMessages"]
-    NORM --> BODY["cleanedText (table-free)"]
-    NORM --> TBL["tables[]"]
-    BODY --> DOCX["docx-builder"]
-    TBL --> DOCX
-    BODY --> PDF["pdf-builder"]
-    TBL --> PDF
-    BODY --> HTML["html-builder"]
-    TBL --> HTML
-```
-
-* **Two PDF Routes (Intentional):** `printPublicationPdf` typesets through the browser and is correct for every script and every equation. `buildPdfBlob` (jsPDF) produces a downloadable byte stream but its built-in fonts are Latin-1 only, so a conversation containing CJK, Cyrillic, Hebrew, Arabic, Devanagari, Thai or Hangul is routed to the print path by `ExportChatModal` instead of emitting tofu boxes. Closing that gap properly means embedding a subsetted Unicode font, tracked as a deferred migration.
-* **Shared Budgets:** `EXPORT_LIMITS` (tool result, artifact text, citation snippet) and `MAX_EXPORT_CHARS` live in `web/lib/export/types.ts`. Builders must consume them rather than inventing local `slice()` caps — that divergence is what made the same conversation export different amounts per format.
-* **Code Anchors (Grep Targets):**
-  * `web/lib/export/adapter.ts` -> `normalizeMessages`, `extractMarkdownTables`, `splitTableRow`
-  * `web/lib/export/types.ts` -> `EXPORT_LIMITS`, `MAX_EXPORT_CHARS`
-  * `web/lib/export/exporter.ts` -> `exportSession`, `assertExportSize`, `printPublicationPdf`
-  * `web/features/export/ExportChatModal.tsx` -> `NON_LATIN_SCRIPT`
-
-### [SUBSYSTEM: Model Preference Concurrency] | Aliases: preference race, atomic write, mtime cache, human-editable json
-> **1-Line Summary:** Preference reads are cached by file stamp and every mutation is serialised under a lock, so two open tabs cannot overwrite each other.
-
-* **How It Works (Plain English):** The preferences file is user-editable by design, so reads are defensive: `_coerce()` drops anything that is not the expected shape instead of letting a stray string turn membership tests into substring matching. Mutations take `_WRITE_LOCK`, re-read inside the lock, and replace the file atomically via a unique temp file. Predicate helpers (`is_pinned`, `is_hidden`, `get_display_name`) serve from a cache keyed on the file's `(path, mtime_ns, size)` stamp rather than re-parsing JSON per model in a list response.
-* **Code Anchors (Grep Targets):**
-  * `deeptutor/services/subagent/model_preferences.py` -> `_coerce`, `_WRITE_LOCK`, `_stamp`, `prune_unknown`
-  * `deeptutor/api/routers/settings.py` -> `update_model_preferences`
-* **Data Flow Diagram:**
-
-```mermaid
-flowchart LR
-    UI["custom UI"] --> CLIENT["shared API client"]
-    UI --> TIP["shared Tooltip"]
-    UI --> RENDER["render-time state"]
-    UI --> I18N["locale parity"]
-    CLIENT --> GATE["release gate"]
-    TIP --> GATE
-    RENDER --> GATE
-    I18N --> GATE
-    CONTRACTS["generated contracts"] --> GATE
-```
-
-* **Code Anchors (Grep Targets):**
-  * `web/shared/api/client.ts` -> `requestVoid`
-  * `web/shared/ui/Tooltip.tsx` -> `Tooltip`
-  * `web/components/chat/home/AnswerModeMenu.tsx` -> model preference toggles
-  * `web/contracts/generated/` -> generated API and turn contracts
-  * `web/scripts/i18n_parity.mjs` -> locale key parity
-
-## 4. Verification & Health Checks
-
-### [VERIFY: Local Check Suite] | Aliases: tests, typecheck, compile, lint, pre-commit
-> **1-Line Summary:** The minimum commands that must pass before committing a change to this fork.
-
-* **Python syntax check:** `.venv/Scripts/python.exe -m compileall -q deeptutor deeptutor_cli`
-* **Frontend type check:** `cd web && npm run typecheck`
-* **Full frontend gate:** `cd web && npm run check:fast`
-* **Python tests:** `.venv/Scripts/python.exe -m pytest -q` (requires the `dev` extras; not currently installed)
-* **Lint / format:** `ruff check .` and `ruff format --check .` (requires the `dev` extras)
-* **Repository hygiene:** `python scripts/check_repo_hygiene.py`
-
-## 5. Recipes: How to Add New Things Safely
-
-* **To add a capability:**
-  1. Create `deeptutor/capabilities/<name>/capability.py` with its manifest and stages.
-  2. Register it in `deeptutor/runtime/bootstrap/builtin_capabilities.py`.
-  3. Add prompts under `deeptutor/capabilities/prompts/{en,zh}/<name>.yaml`.
-  4. Emit the shared envelope through `emit_capability_result`.
-  5. Add a focused test and run the Python syntax check.
-
-* **To add a tool:**
-  1. Implement `BaseTool` and `ToolDefinition`.
-  2. Register it in `deeptutor/tools/builtin/__init__.py`.
-  3. Add it to `USER_TOGGLEABLE_TOOL_NAMES` only if the learner should control it.
-  4. Otherwise declare it in `CONFIGURABLE_BUILTIN_TOOL_NAMES` and gate it in `ToolMountFlags`.
-
-* **To add an export format:**
-  1. Add a builder under `web/lib/export/` and export it from `index.ts`.
-  2. Extend the format union in `web/lib/export/types.ts`.
-  3. Wire the option into `ExportChatModal`.
-  4. Run `cd web && npm run typecheck`.
-
-* **To add a subagent backend:**
-  1. Implement `SubagentBackend` in `deeptutor/services/subagent/`.
-  2. Register it in `registry.py` and add model options in `models.py`.
-  3. Normalize effort values before they reach the process.
-  4. Verify a real session, not only an import.
-
-* **To sync a new upstream release:**
-  1. `git fetch upstream --tags`
-  2. `git switch -c sync/vX.Y.Z`
-  3. `git merge --no-commit vX.Y.Z`
-  4. Resolve collisions in favour of local behavior, then ask the human about genuine product choices.
-  5. Run the check suite above, commit, fast-forward `main`, and push to `origin`.
+* **To add a capability:** create `deeptutor/capabilities/<name>/capability.py`, declare it in the owning module manifest, register prompts, emit through `emit_capability_result`, and add a focused test.
+* **To add a tool:** implement `BaseTool` and `ToolDefinition`, register it in `deeptutor/tools/builtin/__init__.py`, then choose `USER_TOGGLEABLE_TOOL_NAMES` or `CONFIGURABLE_BUILTIN_TOOL_NAMES` plus a `ToolMountFlags` gate.
+* **To add an export format:** add a builder under `web/lib/export/`, export it from `index.ts`, extend `ExportFormat` in `types.ts`, wire `ExportChatModal`, and run `cd web && npm run typecheck`.
+* **To add a subagent backend:** implement `SubagentBackend` in `deeptutor/services/subagent/`, register it in `registry.py`, add model options in `models.py`, normalize effort, and verify a real session.
+* **To sync a new upstream release:** fetch tags, create `sync/vX.Y.Z`, merge with `--no-commit`, keep local behavior on collisions, run the check suite, commit, and fast-forward `main` only after approval.
