@@ -147,17 +147,11 @@ flowchart LR
   * `web/lib/export/types.ts :: EXPORT_LIMITS`
 
 ### [DECISION: Fork-Isolated Extensions With Minimal Hook Seams] | Aliases: fork isolation, extensions, FORK-HOOK, upstream merge safety, pentagram module
-> **1-Line Summary:** All new fork features live inside dedicated `deeptutor/extensions/<feature>/` (and `web/features/<feature>/`) packages, touching upstream files only via minimal 1-line `# [FORK-HOOK: <feature>]` registration calls.
+> **1-Line Summary:** All new fork features live under `deeptutor/extensions/<feature>/` (and `web/features/<feature>/`), touching upstream files only via minimal `# [FORK-HOOK: <feature>]` registration calls.
 * **Links:** `[FEATURE: Upstream Sync Without Regression]`, `[FLOW: Upstream Release Intake]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`
 * **Decision Maker:** `[DECIDED BY: HUMAN]`
-* **Original User Intention:** Keep every personal/Pentagram feature cleanly separated from upstream `HKUDS/DeepTutor` so future official releases (`v1.7.5+`) merge with near-zero conflict risk and never overwrite fork logic.
-* **Options Considered:**
-  * **Rejected:** Scatter Pentagram logic directly inside upstream routers, CLI commands, and services. Causes recurring merge conflicts whenever upstream refactors those files.
-  * **Chosen:** Isolate fork implementation and tests under `deeptutor/extensions/` and `tests/extensions/` (pure stdlib where imported by CLI/launcher), and mark every upstream touchpoint with `# [FORK-HOOK: <name>]`.
-* **Code Anchors:**
-  * `deeptutor/extensions/pentagram/network.py :: resolve_bind_host`
-  * `deeptutor/extensions/pentagram/registry.py :: load_ecosystem_registry`
-  * `deeptutor/extensions/pentagram/auth.py :: install_pentagram_auth`
+* **Options Considered:** Rejected scattering fork logic into upstream files (recurring merge conflicts); chose isolated stdlib-first packages under `deeptutor/extensions/` + `tests/extensions/` with `# [FORK-HOOK]` seams.
+* **Code Anchors:** `deeptutor/extensions/pentagram/network.py :: resolve_bind_host`, `deeptutor/extensions/pentagram/registry.py :: load_ecosystem_registry`, `deeptutor/extensions/pentagram/auth.py :: install_pentagram_auth`
 
 ---
 
