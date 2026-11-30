@@ -1,12 +1,12 @@
 # Pentagram & Shared Infra Blueprint (`pentagram-audit-and-upgrades.md`)
 
-> **1-Line Summary:** The authoritative Modules 11–15 plan connecting DeepTutor (`v1.7.4`) to `RAG Manager`, Obsidian Agent Manager, AnkiConnect, CLIProxyAPI, Ollama, cli-hub, and Paradee TTS across the five-app Pentagram. **Status: Phase 1 implemented under `deeptutor/extensions/pentagram/`; Phases 2–4 pending.**
+> **1-Line Summary:** The authoritative Modules 11–15 plan connecting DeepTutor (`v1.7.4`) to `RAG Manager`, Obsidian Agent Manager, AnkiConnect, CLIProxyAPI, Ollama, cli-hub, and Paradee TTS across the five-app Pentagram. **Status: Phases 1–2 implemented under `deeptutor/extensions/pentagram/`; Phases 3–4 pending.**
 
 ### [FLOW: Pentagram Integration Roadmap] | Aliases: rag-manager, pentagram, combined obsidian, anki proxy, cliproxyapi, paradee, ecosystem-registry
 > **1-Line Summary:** Keep today's local knowledge and file-export paths as fallbacks while adding loopback `RAG Manager` retrieval (`:27130`), a live-plus-disk Obsidian seam (`:27125`), a FastAPI Anki proxy (`:8765`), and registry-driven infra discovery.
 * **Links:** `[WISHLIST: Pentagram & RAG Manager Integration]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`, `[FEATURE: Dual Learning Workspaces]`
 * **Plain-English Walkthrough:** DeepTutor keeps its current LightRAG and Obsidian tools working. The roadmap adds a retrievable `rag_manager` KB type, a live Obsidian transport with a disk fallback, a server-side Anki push, and a registry that supplies ports and tokens. Each phase is independently verifiable and leaves the standalone app functional when a peer is closed.
-* **Verified Current Baseline:** Phase 1 (`deeptutor/extensions/pentagram/` loopback-first `127.0.0.1` binding, `ecosystem-registry.json` / `ecosystem-secrets.json` discovery, `PentagramBearerMiddleware`, and portable Paradee directory discovery), `HKUDS/LightRAG` (`deeptutor[rag-lightrag]`, `lightrag_server`), `ObsidianCapability`, the Paradee adapter, `docx` + `pdf-lib`, `uv` installer alignment, and static Anki `.csv` / `.txt` exporters are live. `RagManagerPipeline`, live Obsidian `:27125` transport, and the Anki push proxy are **not** implemented yet.
+* **Verified Current Baseline:** Phases 1–2 (`deeptutor/extensions/pentagram/` loopback-first `127.0.0.1` binding, `ecosystem-registry.json` / `ecosystem-secrets.json` discovery, `PentagramBearerMiddleware`, portable Paradee discovery, `RagManagerPipeline` + `rag_manager` connected KB, live-first Obsidian `:27125` with disk fallback, and loopback MCP injection), `HKUDS/LightRAG`, `ObsidianCapability`, `docx` + `pdf-lib`, `uv` installer alignment, and static Anki exporters are live. CLI presets/`deeptutor://` (Phase 3) and FSRS/Anki push proxy (Phase 4) are **not** implemented yet.
 * **Code Anchors:**
   * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
   * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`
@@ -58,16 +58,16 @@ flowchart LR
 ### [DECISION: RAG Manager Connected KB & Combined Obsidian Transport] | Aliases: rag_manager kb, LightRagServerPipeline, ObsidianCapability
 > **1-Line Summary:** Model `RAG Manager` (`:27130`) after `LightRagServerPipeline` as a retrievable KB provider and give `ObsidianCapability` a live `:27125` plus disk fallback, so vault knowledge is searchable without duplicating files or vectors.
 * **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`, `[WISHLIST: FSRS & CLI Automation Parity]`
-* **Decision Maker:** `[DECIDED BY: HUMAN]` *(blueprint approved; implementation pending)*
-* **Status & Evidence:** `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES` does not include `rag_manager`; `OBSIDIAN_KB_TYPE` remains in `NON_RETRIEVABLE_KB_TYPES`, so research relies on linear Markdown scanning. `Obsidian Agent Manager/scripts/deeptutor_sync.py` copies notes into separate per-KB stores.
+* **Decision Maker:** `[DECIDED BY: HUMAN]` *(Phase 2 implemented)*
+* **Status & Evidence:** `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES` now registers `RAG_MANAGER_KB_TYPE = "rag_manager"`, and `deeptutor/services/rag/factory.py` routes `rag-manager` to `deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`. `ObsidianSearchTool` and `ObsidianReadTool` try `deeptutor/extensions/pentagram/obsidian_live.py :: try_live_search` / `try_live_read` (`:27125`) first and fall back to local disk `vault.py`. `deeptutor/services/mcp/config.py :: load_mcp_config` merges registry-declared loopback MCP peers (`rag-manager`, `obsidian-agent-manager`) with in-memory Bearer headers.
 * **Options Considered:**
   * **Rejected:** Keep copying Obsidian notes and EPUBs into separate vector stores. Duplicates embeddings and lets each app drift.
-  * **Chosen:** Register `RAG_MANAGER_KB_TYPE = "rag_manager"` and a `rag-manager` provider that forwards `POST http://127.0.0.1:27130/retrieve` with `xref_id` and source metadata; upgrade `ObsidianCapability` to try live `:27125` first and fall back to `vault.py` / `cli-anything-obsidian`.
-* **Planned Target Files (not live yet):** `deeptutor/services/rag/pipelines/rag_manager/pipeline.py`, `deeptutor/services/rag/factory.py`, `deeptutor/capabilities/obsidian/vault.py`.
+  * **Chosen:** Register `RAG_MANAGER_KB_TYPE = "rag_manager"` and a `rag-manager` provider that forwards `POST http://127.0.0.1:27130/retrieve` with `xref_id` and source metadata; upgrade `ObsidianCapability` to try live `:27125` first and fall back to `vault.py`.
 * **Protected Code Anchors:**
+  * `deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`
+  * `deeptutor/extensions/pentagram/obsidian_live.py :: try_live_search`
+  * `deeptutor/extensions/pentagram/mcp_config.py :: merge_pentagram_mcp_servers`
   * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
-  * `deeptutor/knowledge/kb_types.py :: NON_RETRIEVABLE_KB_TYPES`
-  * `deeptutor/services/rag/pipelines/lightrag_server/pipeline.py :: LightRagServerPipeline`
   * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`
 
 ### [DECISION: Single Ollama Embedding Owner & Shared Infra Registry Discovery] | Aliases: embeddinggemma-2, cliproxyapi, paradee-tts, ecosystem-registry
@@ -128,7 +128,7 @@ flowchart LR
 ## Module 15 — Phased Execution Roadmap & Verification Checklist
 
 * **Phase 1 — Security, loopback, and infra safety *(implemented)*:** bound `127.0.0.1` by default across `run_server.py`, `deeptutor_cli/main.py`, `runtime/launcher.py`, and `sandbox/runner/server.py` via `deeptutor/extensions/pentagram/network.py`; added `PentagramBearerMiddleware` reading `ecosystem-secrets.json`; moved Paradee directory discovery to `ecosystem-registry.json` and removed the hardcoded personal path. *(Note: external Paradee server CORS config lives in the separate Paradee service repo.)*
-* **Phase 2 — `RAG Manager` KB provider and Obsidian seam:** implement `RagManagerPipeline` with `xref_id` provenance; upgrade `ObsidianCapability` to live-first with disk fallback; wire deployment `mcp.json`.
+* **Phase 2 — `RAG Manager` KB provider and Obsidian seam *(implemented)*:** implemented `RagManagerPipeline` (`rag_manager` KB type + `rag-manager` provider) with `xref_id` provenance, live-first Obsidian `:27125` search/read with disk fallback, and dynamic loopback MCP injection for `rag-manager` and `obsidian-agent-manager`.
 * **Phase 3 — CLI parity, infra presets, and URI handler:** add the `CLIProxyAPI` preset; normalize Ollama endpoints; surface `cli-anything-*`; add JSON output, exit codes, `--dry-run`, and `deeptutor doctor` peer checks; register `deeptutor://`.
 * **Phase 4 — FSRS alignment and flashcard ripple:** replace SM-2 with `fsrs`; add `/api/anki/push`; wire `QuizViewer` and `NoteWorkspace`; add Practice Engine export and `deeptutor_sync.py` pointer migration.
 

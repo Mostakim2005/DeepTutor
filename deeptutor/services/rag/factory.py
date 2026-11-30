@@ -43,6 +43,7 @@ LIGHTRAG_SERVER_PROVIDER = "lightrag-server"
 IMA_PROVIDER = "ima"
 WEKNORA_PROVIDER = "weknora"
 KIWIX_PROVIDER = "kiwix"
+RAG_MANAGER_PROVIDER = "rag-manager"  # [FORK-HOOK: pentagram]
 
 # Providers the factory can instantiate. Unknown / legacy strings fall back to
 # the default with a re-index hint upstream.
@@ -57,6 +58,7 @@ KNOWN_PROVIDERS = frozenset(
         IMA_PROVIDER,
         WEKNORA_PROVIDER,
         KIWIX_PROVIDER,
+        RAG_MANAGER_PROVIDER,  # [FORK-HOOK: pentagram]
     }
 )
 
@@ -102,6 +104,7 @@ def version_matches_provider(entry: dict[str, Any], provider: Optional[str]) -> 
             IMA_PROVIDER,
             WEKNORA_PROVIDER,
             KIWIX_PROVIDER,
+            RAG_MANAGER_PROVIDER,  # [FORK-HOOK: pentagram]
         }
 
     return entry_provider == resolved or signature == resolved
@@ -183,6 +186,13 @@ def _build_pipeline(provider: str, kb_base_dir: Optional[str], **kwargs: Any):
             kwargs.setdefault("kb_base_dir", kb_base_dir)
         return KiwixPipeline(**kwargs)
 
+    if provider == RAG_MANAGER_PROVIDER:  # [FORK-HOOK: pentagram]
+        from deeptutor.extensions.pentagram import RagManagerPipeline  # [FORK-HOOK: pentagram]
+
+        if kb_base_dir is not None:
+            kwargs.setdefault("kb_base_dir", kb_base_dir)
+        return RagManagerPipeline(**kwargs)
+
     from .pipelines.llamaindex.pipeline import LlamaIndexPipeline
 
     if kb_base_dir is not None:
@@ -211,6 +221,9 @@ def get_pipeline(
 
 def list_pipelines() -> List[Dict[str, Any]]:
     """Describe the available pipelines for the UI provider picker."""
+    from deeptutor.extensions.pentagram import (  # [FORK-HOOK: pentagram]
+        describe_rag_manager_pipeline,
+    )
     try:
         from .pipelines.pageindex.config import is_pageindex_configured
 
@@ -345,6 +358,7 @@ def list_pipelines() -> List[Dict[str, Any]]:
             "configured": True,
             "requires_api_key": True,
         },
+        describe_rag_manager_pipeline(),  # [FORK-HOOK: pentagram]
     ]
 
 
@@ -357,6 +371,7 @@ __all__ = [
     "LIGHTRAG_SERVER_PROVIDER",
     "IMA_PROVIDER",
     "WEKNORA_PROVIDER",
+    "RAG_MANAGER_PROVIDER",  # [FORK-HOOK: pentagram]
     "KNOWN_PROVIDERS",
     "get_pipeline",
     "has_ready_provider_index",

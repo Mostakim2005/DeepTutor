@@ -133,6 +133,11 @@ class ObsidianSearchTool(_ObsidianTool):
         if not query:
             return _err("obsidian_search needs a non-empty 'query'.")
         limit = _as_int(kwargs.get("limit"), default=20, lo=1, hi=100)
+        from deeptutor.extensions.pentagram import try_live_search  # [FORK-HOOK: pentagram]
+
+        live_hits = try_live_search(query, limit=limit)
+        if live_hits is not None:
+            return _ok({"query": query, "count": len(live_hits), "results": live_hits})
         hits = vault_ops.search_notes(root, query, limit=limit)
         return _ok({"query": query, "count": len(hits), "results": hits})
 
@@ -161,6 +166,11 @@ class ObsidianReadTool(_ObsidianTool):
         ref = str(kwargs.get("note") or "").strip()
         if not ref:
             return _err("obsidian_read needs a 'note' name or path.")
+        from deeptutor.extensions.pentagram import try_live_read  # [FORK-HOOK: pentagram]
+
+        live_note = try_live_read(ref)
+        if live_note is not None:
+            return _ok(live_note)
         return _ok(vault_ops.read_note(root, ref))
 
 

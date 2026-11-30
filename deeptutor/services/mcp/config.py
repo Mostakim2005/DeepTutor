@@ -119,17 +119,20 @@ def mcp_config_path() -> Path:
 
 
 def load_mcp_config() -> MCPConfig:
+    from deeptutor.extensions.pentagram import merge_pentagram_mcp_servers  # [FORK-HOOK: pentagram]
+
     path = mcp_config_path()
     if not path.exists():
-        return MCPConfig()
+        return merge_pentagram_mcp_servers(MCPConfig(), server_config_cls=MCPServerConfig)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return MCPConfig()
+        return merge_pentagram_mcp_servers(MCPConfig(), server_config_cls=MCPServerConfig)
     try:
-        return MCPConfig.model_validate(data)
+        config = MCPConfig.model_validate(data)
     except Exception:
-        return MCPConfig()
+        config = MCPConfig()
+    return merge_pentagram_mcp_servers(config, server_config_cls=MCPServerConfig)
 
 
 def save_mcp_config(config: MCPConfig) -> None:

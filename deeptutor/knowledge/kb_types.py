@@ -98,6 +98,8 @@ MARGINNOTE4_KB_TYPE = "marginnote4"
 # DeepTutor stores only its URL and ZIM name.
 KIWIX_KB_TYPE = "kiwix"
 
+RAG_MANAGER_KB_TYPE = "rag_manager"  # [FORK-HOOK: pentagram]
+
 # Every pointer/connected KB type. Membership here is what makes the manager
 # skip the index pipeline, the orphan prune and the embedding reconcile.
 CONNECTED_KB_TYPES = frozenset(
@@ -110,6 +112,7 @@ CONNECTED_KB_TYPES = frozenset(
         WEKNORA_KB_TYPE,
         MARGINNOTE4_KB_TYPE,
         KIWIX_KB_TYPE,
+        RAG_MANAGER_KB_TYPE,  # [FORK-HOOK: pentagram]
     }
 )
 
@@ -171,6 +174,7 @@ __all__ = [
     "WEKNORA_KB_TYPE",
     "MARGINNOTE4_KB_TYPE",
     "KIWIX_KB_TYPE",
+    "RAG_MANAGER_KB_TYPE",  # [FORK-HOOK: pentagram]
     "CONNECTED_KB_TYPES",
     "NON_RETRIEVABLE_KB_TYPES",
     "is_connected_kb",
