@@ -55,7 +55,9 @@ class OllamaEmbeddingAdapter(BaseEmbeddingAdapter):
 
         payload["keep_alive"] = "5m"
 
-        url = self.base_url
+        from deeptutor.extensions.pentagram import normalize_ollama_url  # [FORK-HOOK: pentagram]
+
+        url = normalize_ollama_url(self.base_url)  # [FORK-HOOK: pentagram]
 
         logger.debug(f"Sending embedding request to {url} with {len(request.texts)} texts")
 

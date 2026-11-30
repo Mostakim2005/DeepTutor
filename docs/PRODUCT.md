@@ -146,9 +146,9 @@
 * **User Intention:** Ship the fork's desktop build without committing build outputs.
 
 ### [WISHLIST: Pentagram & RAG Manager Integration] | Aliases: rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee, ecosystem-registry
-> **1-Line Summary:** Connect DeepTutor to `RAG Manager` (`:27130`), live+disk `Obsidian Agent Manager` (`:27125`), server-side `AnkiConnect` (`:8765`), `CLIProxyAPI` (`:8317`), and loopback-first bindings under the Pentagram Integration Contract (Phases 1–3 live; Phase 4 pending).
+> **1-Line Summary:** Connect DeepTutor to `RAG Manager` (`:27130`), live+disk `Obsidian Agent Manager` (`:27125`), server-side `AnkiConnect` (`:8765`), `CLIProxyAPI` (`:8317`), and loopback-first bindings under the Pentagram Integration Contract (Phases 1–4 implemented under `deeptutor/extensions/pentagram/`).
 * **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`
-* **Verified By (Phases 1–3):** `tests/extensions/test_pentagram_phase1.py :: test_pentagram_auth_scoped_mode`, `tests/extensions/test_pentagram_phase2.py :: test_rag_manager_pipeline_search_and_provenance`, `tests/extensions/test_pentagram_phase3.py :: test_doctor_pentagram_peer_probes_non_destructive`
+* **Verified By (Phases 1–4):** `tests/extensions/test_pentagram_phase1.py :: test_pentagram_auth_scoped_mode`, `tests/extensions/test_pentagram_phase2.py :: test_rag_manager_pipeline_search_and_provenance`, `tests/extensions/test_pentagram_phase3.py :: test_doctor_pentagram_peer_probes_non_destructive`, `tests/extensions/test_pentagram_phase4.py :: test_anki_connect_proxy_http_roundtrip_and_offline_fallback`
 * **User Intention:** Eliminate duplicate KB indexing, unsafe `0.0.0.0` defaults, hardcoded local paths, and browser-CORS blocks across DeepTutor, Obsidian, GaussBoard, Mermaid Manager, and Anki while keeping all fork code isolated under `deeptutor/extensions/`.
 
 ### [WISHLIST: FSRS & CLI Automation Parity] | Aliases: fsrs, deeptutor://, json cli, practice engine, cli-hub

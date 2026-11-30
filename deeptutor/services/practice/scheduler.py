@@ -28,33 +28,6 @@ def day_bounds(timezone: str, now: float) -> tuple[float, float]:
 
 
 def schedule(state: dict, rating: Rating, now: float) -> dict:
-    interval = float(state.get("interval_days", 1))
-    ease = float(state.get("ease", 2.5))
-    streak = int(state.get("streak", 0))
-    lapses = int(state.get("lapses", 0))
-    if rating == "again":
-        interval, streak, lapses = 10 / 1440, 0, lapses + 1
-        ease = max(1.3, ease - 0.2)
-    elif rating == "hard":
-        interval = max(1.0, interval * 1.2)
-        ease = max(1.3, ease - 0.15)
-        streak = 0
-    elif rating in {"good", "easy"}:
-        interval = 3.0 if interval <= 1 or not state.get("review_count") else interval * ease
-        if rating == "easy":
-            interval *= 1.3
-            ease = min(3.0, ease + 0.15)
-        streak += 1
-    else:
-        raise ValueError("Unknown review rating")
-    interval = min(365.0, round(interval, 3))
-    return {
-        "interval_days": interval,
-        "ease": ease,
-        "streak": streak,
-        "lapses": lapses,
-        "due_at": now + interval * DAY,
-        "last_review_at": now,
-        "review_count": int(state.get("review_count", 0)) + 1,
-        "version": int(state.get("version", 0)) + 1,
-    }
+    from deeptutor.extensions.pentagram import schedule_fsrs  # [FORK-HOOK: pentagram]
+
+    return schedule_fsrs(state, rating, now)  # [FORK-HOOK: pentagram]

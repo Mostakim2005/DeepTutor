@@ -152,8 +152,8 @@ flowchart LR
   * `deeptutor/services/cli_apps/paths.py :: _env_bin_dir`
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
-### [SUBSYSTEM: Pentagram and RAG Manager Bridge] | Aliases: pentagram, rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee, fork-hook, extensions
-> **1-Line Summary:** Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` and `apps/desktop/src/pentagram-uri.mjs` behind minimal `# [FORK-HOOK: pentagram]` seams; Phases 1–3 are live while Phase 4 (FSRS + Anki push proxy) remains planned.
+### [SUBSYSTEM: Pentagram and RAG Manager Bridge] | Aliases: pentagram, rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee, fork-hook, extensions, fsrs
+> **1-Line Summary:** Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` and `apps/desktop/src/pentagram-uri.mjs` behind minimal `# [FORK-HOOK: pentagram]` seams; all four Pentagram phases (loopback/auth/registry, RAG Manager KB + live Obsidian + loopback MCP, CLIProxyAPI/CLI/doctor/URI, and FSRS + AnkiConnect proxy) are live.
 * **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`, `[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`
 * **Code Anchors:**
   * `deeptutor/extensions/pentagram/network.py :: resolve_bind_host`
@@ -164,6 +164,8 @@ flowchart LR
   * `deeptutor/extensions/pentagram/mcp_config.py :: merge_pentagram_mcp_servers`
   * `deeptutor/extensions/pentagram/providers.py :: build_cliproxyapi_provider_spec`
   * `deeptutor/extensions/pentagram/doctor_peers.py :: build_pentagram_doctor_checks`
+  * `deeptutor/extensions/pentagram/fsrs_scheduler.py :: schedule_fsrs`
+  * `deeptutor/extensions/pentagram/anki_proxy.py :: mount_pentagram_anki_routes`
   * `apps/desktop/src/pentagram-uri.mjs :: resolveDeepTutorRoute`
   * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
   * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`

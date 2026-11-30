@@ -223,6 +223,7 @@ def list_pipelines() -> List[Dict[str, Any]]:
     """Describe the available pipelines for the UI provider picker."""
     from deeptutor.extensions.pentagram import (  # [FORK-HOOK: pentagram]
         describe_rag_manager_pipeline,
+        get_registry_path,
     )
     try:
         from .pipelines.pageindex.config import is_pageindex_configured
@@ -358,7 +359,11 @@ def list_pipelines() -> List[Dict[str, Any]]:
             "configured": True,
             "requires_api_key": True,
         },
-        describe_rag_manager_pipeline(),  # [FORK-HOOK: pentagram]
+        *(
+            [describe_rag_manager_pipeline()]
+            if get_registry_path().is_file()
+            else []
+        ),  # [FORK-HOOK: pentagram]
     ]
 
 

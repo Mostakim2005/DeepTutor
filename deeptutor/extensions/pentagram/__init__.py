@@ -1,14 +1,25 @@
 """Pentagram ecosystem extension — isolated fork façade.
 
-All Pentagram integration logic (registry discovery, loopback-first binding,
-Bearer token boundary, RAG Manager connected KB, live Obsidian transport,
-loopback MCP wiring, provider presets, CLI discovery/output, and doctor peer
-probes) lives under ``deeptutor.extensions.pentagram`` so upstream merges only
-encounter thin one-line ``# [FORK-HOOK: pentagram]`` seams.
+All Pentagram integration logic (Phases 1–4: registry discovery, loopback-first
+binding, Bearer token boundary, RAG Manager connected KB, live Obsidian
+transport, loopback MCP wiring, provider presets, CLI discovery/output, doctor
+peer probes, FSRS scheduler, and server-side AnkiConnect proxy) lives under
+``deeptutor.extensions.pentagram`` so upstream merges only encounter thin
+one-line ``# [FORK-HOOK: pentagram]`` seams.
 """
 
 from __future__ import annotations
 
+from deeptutor.extensions.pentagram.anki_proxy import (
+    DEFAULT_ANKI_CONNECT_URL,
+    AnkiConnectClient,
+    build_deeptutor_backlink,
+    build_xref_id,
+    export_practice_engine_bank,
+    mount_pentagram_anki_routes,
+    normalize_anki_mathjax,
+    render_offline_anki_tsv,
+)
 from deeptutor.extensions.pentagram.auth import (
     PentagramBearerMiddleware,
     install_pentagram_auth,
@@ -30,6 +41,10 @@ from deeptutor.extensions.pentagram.cli_output import (
 from deeptutor.extensions.pentagram.doctor_peers import (
     build_pentagram_doctor_checks,
     probe_pentagram_peers,
+)
+from deeptutor.extensions.pentagram.fsrs_scheduler import (
+    replay_review_events,
+    schedule_fsrs,
 )
 from deeptutor.extensions.pentagram.mcp_config import (
     build_pentagram_mcp_specs,
@@ -70,6 +85,8 @@ from deeptutor.extensions.pentagram.registry import (
 )
 
 __all__ = [
+    "AnkiConnectClient",
+    "DEFAULT_ANKI_CONNECT_URL",
     "DEFAULT_CLIPROXYAPI_BASE",
     "DEFAULT_LOOPBACK_HOST",
     "DEFAULT_OLLAMA_EMBED_URL",
@@ -82,11 +99,14 @@ __all__ = [
     "RAG_MANAGER_PROVIDER",
     "RagManagerPipeline",
     "build_cliproxyapi_provider_spec",
+    "build_deeptutor_backlink",
     "build_pentagram_doctor_checks",
     "build_pentagram_mcp_specs",
+    "build_xref_id",
     "describe_rag_manager_pipeline",
     "discover_system_cli_binary",
     "emit_cli_result",
+    "export_practice_engine_bank",
     "format_cli_envelope",
     "get_app_entry",
     "get_cliproxyapi_base_url",
@@ -100,12 +120,17 @@ __all__ = [
     "list_discovered_cli_anything_binaries",
     "load_ecosystem_registry",
     "merge_pentagram_mcp_servers",
+    "mount_pentagram_anki_routes",
+    "normalize_anki_mathjax",
     "normalize_ollama_url",
     "probe_pentagram_peers",
+    "render_offline_anki_tsv",
+    "replay_review_events",
     "resolve_bind_host",
     "resolve_output_format",
     "resolve_paradee_dir",
     "resolve_runner_host",
+    "schedule_fsrs",
     "try_live_read",
     "try_live_search",
     "verify_pentagram_bearer",

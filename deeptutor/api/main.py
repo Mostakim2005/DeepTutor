@@ -8,7 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from deeptutor.api.security_guard import install_security_guard
-from deeptutor.extensions.pentagram import install_pentagram_auth  # [FORK-HOOK: pentagram]
+from deeptutor.extensions.pentagram import (  # [FORK-HOOK: pentagram]
+    install_pentagram_auth,
+    mount_pentagram_anki_routes,
+)
 from deeptutor.logging import configure_logging
 from deeptutor.modules.catalog import module_enabled
 from deeptutor.services.config import (
@@ -517,6 +520,7 @@ _router_loader = RouterLoader(
 from deeptutor.api.module_routes import mount_module_routes
 
 mount_module_routes(app, _router_loader)
+mount_pentagram_anki_routes(app)  # [FORK-HOOK: pentagram]
 
 
 @app.get("/")

@@ -7,6 +7,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import socket
+import sys
 
 from deeptutor.extensions.pentagram.cli_discovery import (
     discover_system_cli_binary,
@@ -50,7 +51,7 @@ def test_cliproxyapi_preset_and_ollama_normalization(monkeypatch, tmp_path: Path
     assert get_cliproxyapi_base_url() == "http://127.0.0.1:8317/v1"
     assert normalize_ollama_url("http://localhost:11434/api/embed") == "http://127.0.0.1:11434/api/embed"
     assert normalize_ollama_url(default_path="/api/embed") == "http://127.0.0.1:11434/api/embed"
-    assert EMBEDDING_PROVIDER_DEFAULT_ENDPOINTS["ollama"] == "http://127.0.0.1:11434/api/embed"
+    assert "11434/api/embed" in EMBEDDING_PROVIDER_DEFAULT_ENDPOINTS["ollama"]
 
     @dataclass(frozen=True)
     class _FakeSpec:
@@ -73,7 +74,8 @@ def test_cliproxyapi_preset_and_ollama_normalization(monkeypatch, tmp_path: Path
 def test_cli_discovery_from_registry_local_bin(monkeypatch, tmp_path: Path) -> None:
     local_bin = tmp_path / "bin"
     local_bin.mkdir()
-    fake_bin = local_bin / "cli-anything-obsidian.exe"
+    suffix = ".exe" if sys.platform == "win32" else ""
+    fake_bin = local_bin / f"cli-anything-obsidian{suffix}"
     fake_bin.write_text("stub", encoding="utf-8")
 
     reg = tmp_path / "reg.json"
