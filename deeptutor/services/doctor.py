@@ -491,6 +491,11 @@ async def run_diagnostics(
                 )
             )
 
+    from deeptutor.extensions.pentagram import (  # [FORK-HOOK: pentagram]
+        build_pentagram_doctor_checks,
+    )
+
+    checks.extend(build_pentagram_doctor_checks(DoctorCheck))  # [FORK-HOOK: pentagram]
     return DoctorReport(online=online, checks=checks)
 
 

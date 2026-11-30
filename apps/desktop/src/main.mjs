@@ -9,6 +9,7 @@ import { externalURL } from './config.mjs';
 import { resolveLanguage, translate } from './i18n.mjs';
 import { WINDOWS, agentMarker, edition, targetId } from './platform.mjs';
 import { killTree } from './processes.mjs';
+import { buildTargetUrl, extractDeepTutorUri, registerDeepTutorProtocol } from './pentagram-uri.mjs'; // [FORK-HOOK: pentagram]
 
 app.setName('Open DeepTutor');
 if (WINDOWS) app.setAppUserModelId('org.deeptutor.open-desktop');
@@ -153,7 +154,9 @@ async function openContent(url) {
   content.on('render-process-gone', () => status({ phase: 'error', step: null, message: t('pageGone') }));
   window.contentView.addChildView(view);
   layout();
-  await content.loadURL(url);
+  const initialTarget = pendingDeepLink ? buildTargetUrl(url, pendingDeepLink) : null; // [FORK-HOOK: pentagram]
+  pendingDeepLink = null; // [FORK-HOOK: pentagram]
+  await content.loadURL(initialTarget || url);
 }
 
 function trustedShell(event) {
@@ -372,9 +375,21 @@ function buildMenu() {
   ]));
 }
 
+let pendingDeepLink = extractDeepTutorUri(process.argv); // [FORK-HOOK: pentagram]
+registerDeepTutorProtocol(app); // [FORK-HOOK: pentagram]
+
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 else {
-  app.on('second-instance', () => { window?.show(); window?.focus(); });
+  app.on('second-instance', (_event, argv) => {
+    const deepUri = extractDeepTutorUri(argv); // [FORK-HOOK: pentagram]
+    if (deepUri) {
+      const target = state.url ? buildTargetUrl(state.url, deepUri) : null;
+      if (target && view?.webContents) void view.webContents.loadURL(target);
+      else pendingDeepLink = deepUri;
+    }
+    window?.show();
+    window?.focus();
+  });
   app.on('before-quit', event => {
     if (exitAllowed) return;
     event.preventDefault();

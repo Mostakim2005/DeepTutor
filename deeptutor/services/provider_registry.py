@@ -14,6 +14,10 @@ from typing import Any, Literal
 
 from pydantic.alias_generators import to_snake
 
+from deeptutor.extensions.pentagram import (  # [FORK-HOOK: pentagram]
+    build_cliproxyapi_provider_spec,
+)
+
 
 @dataclass(frozen=True)
 class ProviderSpec:
@@ -206,6 +210,7 @@ _OPENAI_REASONING_OVERRIDES: tuple[tuple[str, dict[str, Any]], ...] = tuple(
 # ---------------------------------------------------------------------------
 
 PROVIDERS: tuple[ProviderSpec, ...] = (
+    build_cliproxyapi_provider_spec(ProviderSpec),  # [FORK-HOOK: pentagram]
     # === Direct (user supplies everything, no auto-detection) ===============
     ProviderSpec(
         name="custom",

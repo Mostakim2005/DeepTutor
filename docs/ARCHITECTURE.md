@@ -153,7 +153,7 @@ flowchart LR
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
 ### [SUBSYSTEM: Pentagram and RAG Manager Bridge] | Aliases: pentagram, rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee, fork-hook, extensions
-> **1-Line Summary:** Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` behind minimal `# [FORK-HOOK: pentagram]` seams; Phases 1–2 (loopback/auth/registry, `RagManagerPipeline`, live-first Obsidian `:27125`, loopback MCP) are live while Phases 3–4 remain planned.
+> **1-Line Summary:** Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` and `apps/desktop/src/pentagram-uri.mjs` behind minimal `# [FORK-HOOK: pentagram]` seams; Phases 1–3 are live while Phase 4 (FSRS + Anki push proxy) remains planned.
 * **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`, `[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`
 * **Code Anchors:**
   * `deeptutor/extensions/pentagram/network.py :: resolve_bind_host`
@@ -162,6 +162,9 @@ flowchart LR
   * `deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`
   * `deeptutor/extensions/pentagram/obsidian_live.py :: try_live_search`
   * `deeptutor/extensions/pentagram/mcp_config.py :: merge_pentagram_mcp_servers`
+  * `deeptutor/extensions/pentagram/providers.py :: build_cliproxyapi_provider_spec`
+  * `deeptutor/extensions/pentagram/doctor_peers.py :: build_pentagram_doctor_checks`
+  * `apps/desktop/src/pentagram-uri.mjs :: resolveDeepTutorRoute`
   * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
   * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`
   * `deeptutor/api/run_server.py :: uvicorn.run`

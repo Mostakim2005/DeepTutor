@@ -18,6 +18,14 @@ from rich.table import Table
 from rich.text import Text
 
 from deeptutor.app import DeepTutorApp, TurnRequest
+from deeptutor.extensions.pentagram.cli_output import (  # [FORK-HOOK: pentagram]
+    EXIT_OK as EXIT_OK,
+    EXIT_RUNTIME_ERROR as EXIT_RUNTIME_ERROR,
+    EXIT_UNREACHABLE as EXIT_UNREACHABLE,
+    EXIT_VALIDATION_ERROR as EXIT_VALIDATION_ERROR,
+    emit_cli_result as emit_cli_result,
+    resolve_output_format as resolve_output_format,
+)
 
 from ._tool_result import ToolResultBuffer, ToolResultEntry
 
