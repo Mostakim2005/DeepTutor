@@ -152,10 +152,13 @@ flowchart LR
   * `deeptutor/services/cli_apps/paths.py :: _env_bin_dir`
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
-### [SUBSYSTEM: Pentagram and RAG Manager Bridge] | Aliases: pentagram, rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee
-> **1-Line Summary:** The current seam keeps knowledge and integrations local; the planned loopback bridge adds `RAG Manager` (`:27130`), live+disk Obsidian (`:27125`), a server-side Anki proxy (`:8765`), and registry-driven peers.
-* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`, `[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`
+### [SUBSYSTEM: Pentagram and RAG Manager Bridge] | Aliases: pentagram, rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee, fork-hook, extensions
+> **1-Line Summary:** Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` behind minimal `# [FORK-HOOK: pentagram]` seams; Phase 1 (loopback-first binding, registry/secrets loader, Bearer boundary) is live while Phases 2–4 remain planned.
+* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`, `[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`
 * **Code Anchors:**
+  * `deeptutor/extensions/pentagram/network.py :: resolve_bind_host`
+  * `deeptutor/extensions/pentagram/registry.py :: load_ecosystem_registry`
+  * `deeptutor/extensions/pentagram/auth.py :: install_pentagram_auth`
   * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
   * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`
   * `deeptutor/api/run_server.py :: uvicorn.run`

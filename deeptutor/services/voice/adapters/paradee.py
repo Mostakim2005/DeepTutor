@@ -46,18 +46,10 @@ _LAUNCHED_PROC: subprocess.Popen[bytes] | None = None
 
 
 def _resolve_paradee_dir() -> Path | None:
-    """Locate the local Paradee TTS installation directory without requiring .env."""
-    candidates: list[Path] = []
-    env_dir = os.environ.get("PARADEE_TTS_DIR", "").strip()
-    if env_dir:
-        candidates.append(Path(env_dir))
-    home = Path.home()
-    candidates.append(home / "Services" / "paradee-tts")
-    candidates.append(Path(r"C:\Users\kazir\Services\paradee-tts"))
-    for candidate in candidates:
-        if candidate.is_dir():
-            return candidate
-    return None
+    """Locate the local Paradee TTS installation directory via Pentagram registry discovery."""
+    from deeptutor.extensions.pentagram import resolve_paradee_dir  # [FORK-HOOK: pentagram]
+
+    return resolve_paradee_dir()
 
 
 def _resolve_paradee_command(service_dir: Path) -> list[str] | None:

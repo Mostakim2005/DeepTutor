@@ -146,9 +146,10 @@
 * **User Intention:** Ship the fork's desktop build without committing build outputs.
 
 ### [WISHLIST: Pentagram & RAG Manager Integration] | Aliases: rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee, ecosystem-registry
-> **1-Line Summary:** Connect DeepTutor to `RAG Manager` (`:27130`), live+disk `Obsidian Agent Manager` (`:27125`), server-side `AnkiConnect` (`:8765`), `CLIProxyAPI` (`:8317`), and loopback-first bindings under the Pentagram Integration Contract.
-* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`
-* **User Intention:** Eliminate duplicate KB indexing, unsafe `0.0.0.0` defaults, hardcoded local paths, and browser-CORS blocks across DeepTutor, Obsidian, GaussBoard, Mermaid Manager, and Anki.
+> **1-Line Summary:** Connect DeepTutor to `RAG Manager` (`:27130`), live+disk `Obsidian Agent Manager` (`:27125`), server-side `AnkiConnect` (`:8765`), `CLIProxyAPI` (`:8317`), and loopback-first bindings under the Pentagram Integration Contract (Phase 1 live; Phases 2–4 pending).
+* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`
+* **Verified By (Phase 1):** `tests/extensions/test_pentagram_phase1.py :: test_pentagram_auth_scoped_mode`
+* **User Intention:** Eliminate duplicate KB indexing, unsafe `0.0.0.0` defaults, hardcoded local paths, and browser-CORS blocks across DeepTutor, Obsidian, GaussBoard, Mermaid Manager, and Anki while keeping all fork code isolated under `deeptutor/extensions/`.
 
 ### [WISHLIST: FSRS & CLI Automation Parity] | Aliases: fsrs, deeptutor://, json cli, practice engine, cli-hub
 > **1-Line Summary:** Align Practice scheduling with FSRS, push flashcards directly to Anki/Practice Engine with `xref_id` links, register `deeptutor://`, and standardize `--format json` across `deeptutor_cli`.

@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from deeptutor.api.security_guard import install_security_guard
+from deeptutor.extensions.pentagram import install_pentagram_auth  # [FORK-HOOK: pentagram]
 from deeptutor.logging import configure_logging
 from deeptutor.modules.catalog import module_enabled
 from deeptutor.services.config import (
@@ -425,6 +426,7 @@ async def json_error_boundary(request: Request, call_next):
 # middleware outermost, so CORS stays outside the guard (429/403 carry CORS
 # headers) and the access log sees what the guard rejects.
 install_security_guard(app)
+install_pentagram_auth(app)  # [FORK-HOOK: pentagram]
 
 # Access logging is funneled through this one middleware. uvicorn's own
 # per-request access log is disabled on every launch path (run_server.py via

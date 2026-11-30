@@ -162,9 +162,10 @@ def stop(
 
 @app.command()
 def serve(
-    host: str = typer.Option("0.0.0.0", help="Bind address."),
+    host: str | None = typer.Option(None, help="Bind address (defaults to 127.0.0.1)."),  # [FORK-HOOK: pentagram]
     port: int | None = typer.Option(None, help="Port number."),
     reload: bool = typer.Option(False, help="Enable auto-reload for development."),
+    allow_lan: bool = typer.Option(False, "--allow-lan", help="Bind 0.0.0.0 for LAN access."),  # [FORK-HOOK: pentagram]
 ) -> None:
     """Start the DeepTutor API server."""
     import asyncio
@@ -205,11 +206,13 @@ def serve(
         console.print("[bold red]Error:[/] --reload cannot be used when backend_workers > 1.")
         raise typer.Exit(code=2)
 
+    from deeptutor.extensions.pentagram import resolve_bind_host  # [FORK-HOOK: pentagram]
+
     # ws_max_size tracks the configured chat-attachment total so base64
     # uploads fit in one WS frame (uvicorn defaults to 16MB).
     uvicorn.run(
         "deeptutor.api.main:app",
-        host=host,
+        host=resolve_bind_host(host, allow_lan=allow_lan),  # [FORK-HOOK: pentagram]
         port=port,
         reload=reload,
         workers=backend_workers,

@@ -77,9 +77,11 @@ def main() -> None:
             "Development reload and backend_workers > 1 are mutually exclusive. "
             "Set backend_workers=1 or disable DEEPTUTOR_DEV_RELOAD."
         )
+    from deeptutor.extensions.pentagram import resolve_bind_host  # [FORK-HOOK: pentagram]
+
     uvicorn.run(
         "deeptutor.api.main:app",
-        host="0.0.0.0",
+        host=resolve_bind_host(),  # [FORK-HOOK: pentagram]
         port=backend_port,
         reload=dev_reload,
         workers=backend_workers,

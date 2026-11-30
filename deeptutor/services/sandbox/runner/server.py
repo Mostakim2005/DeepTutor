@@ -354,13 +354,14 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    """Start the threaded HTTP server, binding 0.0.0.0:$RUNNER_PORT."""
+    """Start the threaded HTTP server, binding $RUNNER_HOST:$RUNNER_PORT (default 127.0.0.1)."""
     try:
         port = int(os.environ.get("RUNNER_PORT", "") or DEFAULT_PORT)
     except ValueError:
         port = DEFAULT_PORT
-    server = ThreadingHTTPServer(("0.0.0.0", port), _Handler)
-    sys.stdout.write(f"runner: listening on 0.0.0.0:{port}\n")
+    host = os.environ.get("RUNNER_HOST", "").strip() or "127.0.0.1"  # [FORK-HOOK: pentagram]
+    server = ThreadingHTTPServer((host, port), _Handler)
+    sys.stdout.write(f"runner: listening on {host}:{port}\n")
     sys.stdout.flush()
     try:
         server.serve_forever()
