@@ -24,7 +24,14 @@ logger = logging.getLogger(__name__)
 RAG_MANAGER_KB_TYPE = "rag_manager"
 RAG_MANAGER_PROVIDER = "rag-manager"
 DEFAULT_RAG_MANAGER_URL = "http://127.0.0.1:27130"
-SUPPORTED_MODES: tuple[str, ...] = ("hybrid", "semantic", "keyword")
+SUPPORTED_MODES: tuple[str, ...] = (
+    "hybrid",
+    "graph",
+    "associative",
+    "summary",
+    "semantic",
+    "keyword",
+)
 DEFAULT_MODE = "hybrid"
 
 
@@ -38,6 +45,7 @@ class RagManagerConfig:
     token: str | None = None
     collection: str | None = None
     timeout_s: float = 15.0
+    rerank: bool | None = None
 
 
 def config_from_entry(entry: dict[str, Any] | None) -> RagManagerConfig:
@@ -57,11 +65,14 @@ def config_from_entry(entry: dict[str, Any] | None) -> RagManagerConfig:
         timeout_s = max(1.0, float(timeout_raw)) if timeout_raw is not None else 15.0
     except (TypeError, ValueError):
         timeout_s = 15.0
+    rerank_raw = data.get("rerank")
+    rerank = bool(rerank_raw) if isinstance(rerank_raw, bool) else None
     return RagManagerConfig(
         server_url=server_url,
         token=token,
         collection=collection,
         timeout_s=timeout_s,
+        rerank=rerank,
     )
 
 
@@ -126,6 +137,8 @@ class RagManagerClient:
         }
         if self.config.collection:
             payload["collection"] = self.config.collection
+        if self.config.rerank is not None:
+            payload["rerank"] = self.config.rerank
 
         headers = {
             "Content-Type": "application/json",
@@ -159,6 +172,16 @@ class RagManagerClient:
         hits = parsed.get("results") or parsed.get("hits") or parsed.get("chunks") or []
         if isinstance(hits, list) and hits:
             content, sources = _format_hit_content(hits)
+            summaries = parsed.get("summaries")
+            if isinstance(summaries, list) and summaries:
+                summary_blocks = [
+                    f"[RAPTOR L{item.get('level', 0)}] {item.get('title', '')}\n"
+                    f"{item.get('summary_text', '')}".strip()
+                    for item in summaries
+                    if isinstance(item, dict)
+                ]
+                if summary_blocks:
+                    content = "\n\n".join(summary_blocks) + "\n\n" + content
             return {"content": content, "sources": sources}
 
         content = str(parsed.get("content") or parsed.get("answer") or "").strip()
@@ -179,6 +202,35 @@ class RagManagerClient:
             mode=mode,
             top_k=top_k,
         )
+
+    def kg_status_sync(self, *, include_probes: bool = False) -> dict[str, Any]:
+        """Fetch live Summary-First KG coverage and pipeline state from RAG Manager."""
+        endpoint = (
+            f"{self.config.server_url}/v1/kg/status"
+            f"?include_probes={'true' if include_probes else 'false'}"
+        )
+        headers = {
+            "Accept": "application/json",
+            "X-Pentagram-Client": "deepTutor",
+        }
+        if self.config.token:
+            headers["Authorization"] = f"Bearer {self.config.token}"
+        req = urllib.request.Request(endpoint, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:200]
+            raise RuntimeError(f"RAG Manager HTTP {exc.code}: {detail}") from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError(
+                f"RAG Manager unreachable at {self.config.server_url}: {exc.reason}"
+            ) from exc
+        parsed = json.loads(raw) if raw.strip() else {}
+        return parsed if isinstance(parsed, dict) else {"ok": False}
+
+    async def kg_status(self, *, include_probes: bool = False) -> dict[str, Any]:
+        return await asyncio.to_thread(self.kg_status_sync, include_probes=include_probes)
 
 
 def describe_rag_manager_pipeline() -> dict[str, Any]:

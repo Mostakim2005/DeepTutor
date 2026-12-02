@@ -153,6 +153,24 @@ flowchart LR
 * **Options Considered:** Rejected scattering fork logic into upstream files (recurring merge conflicts); chose isolated stdlib-first packages under `deeptutor/extensions/` + `tests/extensions/` with `# [FORK-HOOK]` seams.
 * **Code Anchors:** `deeptutor/extensions/pentagram/network.py :: resolve_bind_host`, `deeptutor/extensions/pentagram/registry.py :: load_ecosystem_registry`, `deeptutor/extensions/pentagram/auth.py :: install_pentagram_auth`
 
+### [DECISION: Direct-Reuse-From-Open-Notebook-And-LearnHarness] | Aliases: open notebook, learnharness, content-core, podcast-creator, transformations, diagnostic dag, license non-issue
+> **1-Line Summary:** Reuse packages, prompts, algorithms, and UI components directly from `lfnovo/open-notebook` and `amosblomqvist/learnharness` inside `deeptutor/extensions/` and `web/features/` instead of rebuilding from scratch, while skipping SurrealDB in favor of `RAG Manager` (`:27130`).
+* **Links:** `[WISHLIST: LearnHarness-Diagnostic-DAG-And-Open-Notebook-Workflow]`, `[WISHLIST: YouTube-Queue-Transcript-Triage-And-Obsidian-RAG-Bridge]`, `[FLOW: LearnHarness-OpenNotebook-Integration-Blueprint]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`
+* **Decision Maker:** `[DECIDED BY: HUMAN]` *(planning recorded; implementation deferred)*
+* **Options Considered:**
+  * **Rejected:** Building a separate standalone repo (`YouTube Digest Manager`) or adopting Open Notebook's SurrealDB / LearnHarness's Electron shell. Fragments the learning ecosystem and duplicates `RAG Manager` (`:27130`) and `DeepTutor`'s runtime.
+  * **Chosen:** Treat upstream licensing as a non-issue for this personal fork; directly reuse `content-core`, `podcast-creator` (routed to `Paradee TTS :8855`), Open Notebook's Transformations + 3-state context toggles, and LearnHarness's Measure → Plan DAG → Teach → Practice prompts, graph/coverage/compaction logic, and React DAG views behind `# [FORK-HOOK]` seams.
+* **Full Blueprint:** [learnharness-open-notebook-blueprint.md](modules/learnharness-open-notebook-blueprint.md)
+
+### [DECISION: Consume-Centralized-Concept-Graph-From-RAG-Manager] | Aliases: lightrag, hipporag, raptor, learning ontology, concept graph, rag_manager, zero duplication, antigravity on demand
+> **1-Line Summary:** Host the primary LightRAG + Learning-Ontology + HippoRAG (Personalized PageRank) + optional RAPTOR concept graph and tiered RAM/SSD vector store inside `RAG Manager` (`:27130`) and have DeepTutor query it through `RagManagerPipeline` rather than building duplicate per-book LightRAG/GraphRAG indexes inside DeepTutor.
+* **Links:** `[WISHLIST: RAG-Manager-Concept-Graph-Retrieval]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`
+* **Decision Maker:** `[DECIDED BY: HUMAN]` *(planning recorded; implementation deferred)*
+* **Options Considered:**
+  * **Rejected:** Indexing hundreds of 1,000-page books separately inside DeepTutor's local LightRAG/GraphRAG KBs (duplicates storage, costs extra LLM tokens, and isolates the graph from Obsidian, Anki, and Antigravity).
+  * **Chosen:** Keep DeepTutor's existing `rag_manager` connected KB (`deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`) as the retrieval bridge to `RAG Manager`'s centralized **Summary-First KG** (RAPTOR chapter summaries with ~30–35 IQ model → Learning-Ontology + LightRAG entity graph with ~55–65+ IQ model → zero-LLM HippoRAG PPR), **Cross-Encoder Reranker** (top-40 hybrid hits), and `xref_edges`, while reserving DeepTutor's built-in LightRAG only for optional ad-hoc experiments and using Antigravity on demand for live concept synthesis.
+* **Code Anchors:** `deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`, `deeptutor/extensions/pentagram/rag_manager.py :: SUPPORTED_MODES`
+
 ---
 
 ## 2. Do-Not-Touch Engineering Landmines (Traps)
