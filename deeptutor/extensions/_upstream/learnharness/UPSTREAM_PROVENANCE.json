@@ -1,0 +1,17 @@
+{
+  "zone": "3b",
+  "repo": "https://github.com/amosblomqvist/learnharness",
+  "commit": "95bb9171e68cb77dddf34f764cc10c7de0d01853",
+  "license": "AGPL-3.0-only",
+  "notes": "Pure Python port of LearnHarness domain core algorithms plus verbatim stage prompts. Do not mix DeepTutor-specific glue into this directory; place bridges in deeptutor/extensions/diagnostic_dag/.",
+  "files": {
+    "plan.py": "src/core/contracts/plan.ts",
+    "coverage.py": "src/core/coverage.ts",
+    "compaction.py": "src/core/compaction.ts",
+    "prompts/prober/10-probe-doctrine.md": "src/agent/prompts/prober/10-probe-doctrine.md",
+    "prompts/teacher/05-method.md": "src/agent/prompts/teacher/05-method.md",
+    "prompts/teacher/10-planning.md": "src/agent/prompts/teacher/10-planning.md",
+    "prompts/teacher/20-teaching.md": "src/agent/prompts/teacher/20-teaching.md",
+    "prompts/practice/10-doctrine.md": "src/agent/prompts/practice/10-doctrine.md"
+  }
+}

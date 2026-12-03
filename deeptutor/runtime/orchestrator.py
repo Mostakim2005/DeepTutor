@@ -71,6 +71,13 @@ class ChatOrchestrator:
         if not context.session_id:
             context.session_id = str(uuid.uuid4())
 
+        if getattr(context, "notebook_source_context", None):
+            from deeptutor.extensions.transformations.context_bridge import (  # [FORK-HOOK: notebook_sources]
+                inject_notebook_sources_into_context,
+            )
+
+            inject_notebook_sources_into_context(context)
+
         try:
             if context.knowledge_bases:
                 from deeptutor.modules.catalog import require_module

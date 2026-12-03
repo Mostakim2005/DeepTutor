@@ -80,7 +80,13 @@ class MasteryLoopCapability:
     rebinding_tools = tuple(_PATH_BINDING_TOOLS | {"mastery_mode"})
 
     def is_active(self, context: UnifiedContext) -> bool:
-        return bool(context.metadata.get("mastery_mode"))
+        if context.metadata.get("mastery_mode"):
+            return True
+        from deeptutor.extensions.diagnostic_dag.mode import (  # [FORK-HOOK: diagnostic_dag]
+            is_diagnostic_dag_context,
+        )
+
+        return is_diagnostic_dag_context(context)
 
     def system_block(
         self,
@@ -102,6 +108,13 @@ class MasteryLoopCapability:
             return None
         if context.metadata.get(NATIVE_LOOP_FLAG):
             return None
+        from deeptutor.extensions.diagnostic_dag.mode import (  # [FORK-HOOK: diagnostic_dag]
+            build_diagnostic_dag_prompt_block,
+            is_diagnostic_dag_context,
+        )
+
+        if is_diagnostic_dag_context(context):
+            return build_diagnostic_dag_prompt_block(context)
         override = _prompt_text(prompts, ("mastery", "system"))
         return PromptBlock("mastery_tutor", override or _load_playbook(language))
 

@@ -153,13 +153,11 @@ flowchart LR
 * **Options Considered:** Rejected scattering fork logic into upstream files (recurring merge conflicts); chose isolated stdlib-first packages under `deeptutor/extensions/` + `tests/extensions/` with `# [FORK-HOOK]` seams.
 * **Code Anchors:** `deeptutor/extensions/pentagram/network.py :: resolve_bind_host`, `deeptutor/extensions/pentagram/registry.py :: load_ecosystem_registry`, `deeptutor/extensions/pentagram/auth.py :: install_pentagram_auth`
 
-### [DECISION: Direct-Reuse-From-Open-Notebook-And-LearnHarness] | Aliases: open notebook, learnharness, content-core, podcast-creator, transformations, diagnostic dag, license non-issue
-> **1-Line Summary:** Reuse packages, prompts, algorithms, and UI components directly from `lfnovo/open-notebook` and `amosblomqvist/learnharness` inside `deeptutor/extensions/` and `web/features/` instead of rebuilding from scratch, while skipping SurrealDB in favor of `RAG Manager` (`:27130`).
+### [DECISION: Direct-Reuse-From-Open-Notebook-And-LearnHarness] | Aliases: open notebook, learnharness, four-way separation, content-core, podcast-creator, transformations, diagnostic dag, license non-issue
+> **1-Line Summary:** Reuse code, prompts, and UI components from `lfnovo/open-notebook` and `amosblomqvist/learnharness` under a strict **Four-Way Separation** (Zone 1 Upstream DeepTutor, Zone 2 Fork Native, Zone 3a/3b `_upstream/` verbatim cores with `UPSTREAM_PROVENANCE.json`, Zone 4 custom bridges) while skipping SurrealDB, Electron, and core LangGraph/Esperanto bloat.
 * **Links:** `[WISHLIST: LearnHarness-Diagnostic-DAG-And-Open-Notebook-Workflow]`, `[WISHLIST: YouTube-Queue-Transcript-Triage-And-Obsidian-RAG-Bridge]`, `[FLOW: LearnHarness-OpenNotebook-Integration-Blueprint]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`
-* **Decision Maker:** `[DECIDED BY: HUMAN]` *(planning recorded; implementation deferred)*
-* **Options Considered:**
-  * **Rejected:** Building a separate standalone repo (`YouTube Digest Manager`) or adopting Open Notebook's SurrealDB / LearnHarness's Electron shell. Fragments the learning ecosystem and duplicates `RAG Manager` (`:27130`) and `DeepTutor`'s runtime.
-  * **Chosen:** Treat upstream licensing as a non-issue for this personal fork; directly reuse `content-core`, `podcast-creator` (routed to `Paradee TTS :8855`), Open Notebook's Transformations + 3-state context toggles, and LearnHarness's Measure → Plan DAG → Teach → Practice prompts, graph/coverage/compaction logic, and React DAG views behind `# [FORK-HOOK]` seams.
+* **Decision Maker:** `[DECIDED BY: HUMAN]` *(Zone 3 cores, Zone 1 `# [FORK-HOOK]` seams, and Zone 4 Phases A–D implemented)*
+* **Options Considered:** Rejected standalone repos, SurrealDB, LearnHarness's Electron shell, and forcing LangGraph/Esperanto (`podcast-creator`) into core `.venv`. Chose Four-Way Separation: Zone 3a (`_upstream/open_notebook/` + `content-core`), Zone 3b (`_upstream/learnharness/`, AGPL-3.0 isolated), and Zone 4 bridges (`transformations/`, `youtube_queue/`, `diagnostic_dag/`, native multi-speaker `audio_overview` + `Paradee TTS`) behind `# [FORK-HOOK]` seams.
 * **Full Blueprint:** [learnharness-open-notebook-blueprint.md](modules/learnharness-open-notebook-blueprint.md)
 
 ### [DECISION: Consume-Centralized-Concept-Graph-From-RAG-Manager] | Aliases: lightrag, hipporag, raptor, learning ontology, concept graph, rag_manager, zero duplication, antigravity on demand
@@ -180,28 +178,21 @@ flowchart LR
 * **Links:** `[FEATURE: Upstream Sync Without Regression]`, `[FLOW: Upstream Release Intake]`
 * **Strict Rule:** **NEVER** run `git checkout --theirs` across those paths. Resolve file by file, and keep the local implementation unless the human explicitly chooses upstream.
 * **Why This Trap Exists (Plain English):** Upstream has no knowledge of this fork's export engine, extra backends, or pin/hide preferences. Git can merge them cleanly and still leave a caller pointing at the old shape.
-* **Protected Code Anchors:**
-  * `web/lib/export/exporter.ts :: exportSession`
-  * `deeptutor/services/subagent/model_preferences.py :: load_model_preferences`
-  * `deeptutor/services/subagent/registry.py :: _BACKENDS`
+* **Protected Code Anchors:** `web/lib/export/exporter.ts :: exportSession`, `deeptutor/services/subagent/model_preferences.py :: load_model_preferences`, `deeptutor/services/subagent/registry.py :: _BACKENDS`
 
 ### [TRAP: Windows npm Shims Live at the Prefix Root] | Aliases: npm, .cmd, bin_dir, CLI app not found
 > **1-Line Summary:** NEVER collapse Windows Node resolution back to `<prefix>/bin`; npm writes `.cmd` shims at the prefix root there.
 * **Links:** `[FEATURE: CLI Apps Runtime]`, `[SUBSYSTEM: Windows Runtime and CLI Apps]`
 * **Strict Rule:** **NEVER** remove the `AppRuntime.NODE` + `os.name == "nt"` branch in `bin_dir`, or the `.cmd` / `.bat` probing in `executable_path`.
 * **Why This Trap Exists (Plain English):** POSIX npm uses `bin/`, Windows npm uses the prefix root plus `.cmd` and `.bat` shims. A single "clean" helper that assumes `bin/` makes every Windows CLI app look missing.
-* **Protected Code Anchors:**
-  * `deeptutor/services/cli_apps/paths.py :: bin_dir`
-  * `deeptutor/services/cli_apps/paths.py :: executable_path`
+* **Protected Code Anchors:** `deeptutor/services/cli_apps/paths.py :: bin_dir`, `deeptutor/services/cli_apps/paths.py :: executable_path`
 
 ### [TRAP: Duplicate Interpreter Path Math] | Aliases: pip installed nowhere, venv Scripts, uv, CLI app install
 > **1-Line Summary:** NEVER compute the venv interpreter inline again; `interpreter_path()` and `bin_dir()` must share one calculation.
 * **Links:** `[DECISION: One Interpreter Path for CLI App Installs]`, `[FEATURE: CLI Apps Runtime]`
 * **Strict Rule:** **NEVER** reintroduce a local `python_in_venv`-style path expression in `installer.py`. Call `interpreter_path(env_dir)`.
 * **Why This Trap Exists (Plain English):** The installer and the runtime resolve entry points independently. If their path math differs by one directory, installation reports success and execution fails later.
-* **Protected Code Anchors:**
-  * `deeptutor/services/cli_apps/installer.py :: _steps`
-  * `deeptutor/services/cli_apps/paths.py :: interpreter_path`
+* **Protected Code Anchors:** `deeptutor/services/cli_apps/installer.py :: _steps`, `deeptutor/services/cli_apps/paths.py :: interpreter_path`
 
 ### [TRAP: Treating .env as Application Configuration] | Aliases: dotenv, settings, runtime config, missing key
 > **1-Line Summary:** NEVER add `.env` loading as a configuration source; runtime settings belong in `data/user/settings/`.
@@ -216,10 +207,7 @@ flowchart LR
 * **Links:** `[FEATURE: Publication Vector PDF & LaTeX Hardening]`, `[FLOW: Conversation Export]`
 * **Strict Rule:** **NEVER** change `wrapBareEnvironments` to wrap unconditionally, and never remove the delimiter scan that finds the true closing `\end`.
 * **Why This Trap Exists (Plain English):** KaTeX fails the whole render when delimiters nest incorrectly. A matrix inside `$$...$$` that gets wrapped a second time produces a parse error that cascades through the message.
-* **Protected Code Anchors:**
-  * `web/lib/latex-normalize.ts :: wrapBareEnvironments`
-  * `web/lib/latex.ts :: findDisplayClose`
-  * `web/lib/markdown-display.ts :: PROTECTED_SPAN_REGEX`
+* **Protected Code Anchors:** `web/lib/latex-normalize.ts :: wrapBareEnvironments`, `web/lib/latex.ts :: findDisplayClose`, `web/lib/markdown-display.ts :: PROTECTED_SPAN_REGEX`
 
 ### [TRAP: Assuming CREATE_NO_WINDOW Exists] | Aliases: Windows launcher, console flash, subprocess constant, detached worker
 > **1-Line Summary:** NEVER replace the `getattr(subprocess, "CREATE_NO_WINDOW", ...)` fallback with a direct attribute access.
@@ -243,25 +231,18 @@ flowchart LR
 * **Links:** `[WISHLIST: Pentagram & RAG Manager Integration]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`
 * **Strict Rule:** **NEVER** issue browser-side requests from Next.js directly to `http://127.0.0.1:8765`, **NEVER** treat `0.0.0.0` as the default bind in single-user Pentagram mode, and **NEVER** add new `C:\Users\<name>\...` fallback literals.
 * **Why This Trap Exists (Plain English):** Live AnkiConnect only permits `http://localhost` and `app://obsidian.md` in its CORS list, so direct browser calls from `http://127.0.0.1:3782` fail. Binding `0.0.0.0` with auth disabled exposes unauthenticated APIs to the local network.
-* **Protected Code Anchors:**
-  * `deeptutor/api/run_server.py :: uvicorn.run`
-  * `deeptutor/services/voice/adapters/paradee.py :: _resolve_paradee_dir`
-  * `web/components/quiz/QuizViewer.tsx :: quizQuestionsToAnkiCards`
+* **Protected Code Anchors:** `deeptutor/api/run_server.py :: uvicorn.run`, `deeptutor/services/voice/adapters/paradee.py :: _resolve_paradee_dir`, `web/components/quiz/QuizViewer.tsx :: quizQuestionsToAnkiCards`
 
 ### [TRAP: Duplicate Table Rendering in Export Builders] | Aliases: table twice, table markdown, DOCX table, PDF table
 > **1-Line Summary:** NEVER let an export builder re-parse table markdown; the adapter extracts tables once and returns table-free prose plus a structured `tables` array.
 * **Links:** `[SUBSYSTEM: Browser Export Pipeline]`, `[FLOW: Conversation Export]`
 * **Strict Rule:** **NEVER** render the raw message body and the extracted table in the same builder. Consume `cleanedText` and `tables[]` from `normalizeMessages`, and keep the adapter's fence-aware tokenizer canonical.
 * **Why This Trap Exists (Plain English):** When the body still contained table markdown, DOCX and PDF printed every table twice. The bug survived because each builder looked correct in isolation.
-* **Protected Code Anchors:**
-  * `web/lib/export/adapter.ts :: extractMarkdownTables`
-  * `web/lib/export/exporter.ts :: exportSession`
+* **Protected Code Anchors:** `web/lib/export/adapter.ts :: extractMarkdownTables`, `web/lib/export/exporter.ts :: exportSession`
 
 ### [TRAP: Passing Unsupported Reasoning Effort to a Subagent] | Aliases: cmdc unknown effort, HTTP 400, variant unavailable, effort fallback
 > **1-Line Summary:** NEVER pass a raw UI effort value to a CLI or API harness; resolve it through the shared fallback ladder first.
 * **Links:** `[FEATURE: Cross-Provider Reasoning Effort Normalisation]`, `[FEATURE: Subagent Backends]`, `[FLOW: Subagent Consultation]`
 * **Strict Rule:** **NEVER** invoke a subagent with an unvalidated `--effort` or `variant`. Normalize through `resolve_effort_with_fallback` and keep the rejection-retry fallback in each backend.
 * **Why This Trap Exists (Plain English):** Command Code rejects `medium` for some models with a non-zero exit, and OpenCode returns HTTP 400 for an unavailable variant. A raw pass-through turns a harmless setting into a failed consultation.
-* **Protected Code Anchors:**
-  * `deeptutor/services/subagent/custom_catalog.py :: resolve_effort_with_fallback`
-  * `deeptutor/services/subagent/command_code.py :: _EFFORT_ALIASES`
+* **Protected Code Anchors:** `deeptutor/services/subagent/custom_catalog.py :: resolve_effort_with_fallback`, `deeptutor/services/subagent/command_code.py :: _EFFORT_ALIASES`

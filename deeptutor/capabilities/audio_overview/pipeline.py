@@ -36,9 +36,29 @@ class AudioOverviewScript(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     segments: list[ScriptSegment] = Field(min_length=2, max_length=80)
+    # [FORK-HOOK: multi_speaker_podcast] Optional 1-4 speaker profile list;
+    # empty preserves upstream 2-speaker host/expert alternating validation.
+    speakers: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _validate_alternating_roles(self) -> AudioOverviewScript:
+        if self.speakers:
+            normalized = list(dict.fromkeys(s.strip() for s in self.speakers if s and s.strip()))
+            if not 1 <= len(normalized) <= 4:
+                raise ValueError(
+                    f"multi-speaker podcast requires 1 to 4 unique speakers, got {len(normalized)}"
+                )
+            self.speakers = normalized
+            allowed = set(normalized)
+            for index, segment in enumerate(self.segments):
+                if segment.speaker not in allowed:
+                    raise ValueError(
+                        f"segment {index + 1} speaker {segment.speaker!r} is not in "
+                        f"configured speakers {normalized}"
+                    )
+                segment.source_ids = list(dict.fromkeys(segment.source_ids))
+            return self
+
         for index, segment in enumerate(self.segments):
             expected = "host" if index % 2 == 0 else "expert"
             if segment.speaker != expected:

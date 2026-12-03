@@ -157,6 +157,8 @@ class UnifiedContext:
     sidebar_context: str = ""
     skills_manifest: str = ""
     source_manifest: str = ""
+    # [FORK-HOOK: notebook_sources] Per-source 3-state (off/summary/full) context entries.
+    notebook_source_context: list[dict[str, Any]] = field(default_factory=list)
     runtime: TurnRuntimeContext = field(default_factory=TurnRuntimeContext)
     interaction: InteractionState = field(default_factory=InteractionState)
     capability_output: CapabilityOutput = field(default_factory=CapabilityOutput)

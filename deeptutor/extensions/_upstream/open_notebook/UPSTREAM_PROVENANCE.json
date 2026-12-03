@@ -1,0 +1,13 @@
+{
+  "zone": "3a",
+  "repo": "https://github.com/lfnovo/open-notebook",
+  "commit": "ef2ef536f0a22af363c03429333af699f0e643ca",
+  "license": "MIT",
+  "notes": "Verbatim Jinja prompt templates from Open Notebook plus a pure, zero-SurrealDB 3-state source context builder. Do not mix DeepTutor-specific glue into this directory; place adapters in deeptutor/extensions/transformations/ or deeptutor/extensions/youtube_queue/.",
+  "files": {
+    "prompts/transformation/execute.jinja": "prompts/transformation/execute.jinja",
+    "prompts/podcast/outline.jinja": "prompts/podcast/outline.jinja",
+    "prompts/podcast/transcript.jinja": "prompts/podcast/transcript.jinja",
+    "source_context.py": "frontend/src/lib/utils/source-context.ts"
+  }
+}

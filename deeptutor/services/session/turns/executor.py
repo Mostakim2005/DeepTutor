@@ -1018,6 +1018,11 @@ class TurnExecutor:
                 sidebar_context=sidebar_system_context,
                 skills_manifest=skills_manifest,
                 source_manifest=source_manifest_text,
+                notebook_source_context=list(  # [FORK-HOOK: notebook_sources]
+                    payload.get("notebook_source_context")
+                    or (payload.get("config") or {}).get("notebook_source_context")
+                    or []
+                ),
                 runtime=TurnRuntimeContext(
                     model_history=getattr(history_result, "model_history", None),
                     previous_model_turn=getattr(history_result, "previous_model_turn", None),

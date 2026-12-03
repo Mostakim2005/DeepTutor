@@ -1,0 +1,11 @@
+{
+  "zone": "3a",
+  "repo": "https://github.com/lfnovo/open-notebook",
+  "commit": "ef2ef536f0a22af363c03429333af699f0e643ca",
+  "license": "MIT",
+  "notes": "Zone 3a frontend reuse from Open Notebook. Adapted to DeepTutor @/shared/ui primitives with zero DeepTutor-specific backend glue. Wrappers and transport live in web/features/notebook-sources/.",
+  "files": {
+    "ContextToggle.tsx": "frontend/src/components/common/ContextToggle.tsx",
+    "source-context.ts": "frontend/src/lib/utils/source-context.ts"
+  }
+}

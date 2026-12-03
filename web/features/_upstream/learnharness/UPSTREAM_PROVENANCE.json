@@ -1,0 +1,11 @@
+{
+  "zone": "3b",
+  "repo": "https://github.com/amosblomqvist/learnharness",
+  "commit": "95bb9171e68cb77dddf34f764cc10c7de0d01853",
+  "license": "AGPL-3.0-only",
+  "notes": "Zone 3b frontend reuse from LearnHarness (pure DAG status derivation, topological layering, and SVG DAG canvas). Do not mix DeepTutor-specific glue here; place bridges in web/features/diagnostic-dag/.",
+  "files": {
+    "plan-core.ts": "src/core/contracts/plan.ts + components/plan-layout.ts",
+    "PlanDagCanvas.tsx": "components/plan-block.tsx"
+  }
+}

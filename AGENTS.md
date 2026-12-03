@@ -47,6 +47,14 @@
 * `docs/` — Search-first Markdown suite: `PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, and deep dives under `docs/modules/`.
 * `docs-for-dev/` — **Upstream-owned** developer handbook. Do not add fork notes here; upstream merges own this tree.
 * `preview/` — On-demand temporary HTML visual previews only (create when requested; never permanent documentation).
+* `downloads/` — Gitignored local reference clones (`downloads/learnharness/`, `downloads/open-notebook/`) used for diffing and pulling updates into Zone 3.
+
+### Four-Way Code Separation (Upstream Pull Safety)
+
+* **Zone 1 (Upstream DeepTutor Core):** Original `HKUDS/DeepTutor` files; touch only via minimal `# [FORK-HOOK: <feature>]` seams.
+* **Zone 2 (DeepTutor Fork Customizations):** Fork-native features (`deeptutor/extensions/pentagram/`, `web/lib/export/`, `web/features/export/`, custom subagents, model preferences, Paradee TTS).
+* **Zone 3 (Direct-Reuse Upstream Cores):** Strictly separated verbatim/minimal-port code from external repos — `deeptutor/extensions/_upstream/open_notebook/` + `web/features/_upstream/open-notebook/` (Zone 3a) and `deeptutor/extensions/_upstream/learnharness/` + `web/features/_upstream/learnharness/` (Zone 3b), each tracked by `UPSTREAM_PROVENANCE.json`.
+* **Zone 4 (Custom Glue on Top of Zone 3):** DeepTutor adapters, SQLite stores, Pentagram/Obsidian/RAG/FSRS/Paradee bridges, and UI wrappers (`deeptutor/extensions/transformations/`, `youtube_queue/`, `diagnostic_dag/`; `web/features/notebook-sources/`, `diagnostic-dag/`). Imports flow **Zone 4 → Zone 3** only.
 
 ## 4. Critical Trap Pointers (1-Line Warnings Only)
 
@@ -60,3 +68,4 @@
 * **`[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`:** Never fetch `:8765` from the browser, default new listeners to `0.0.0.0`, or hardcode personal paths.
 * **`[TRAP: Duplicate Table Rendering in Export Builders]`:** Never re-parse table markdown inside a builder; the adapter extracts tables once.
 * **`[TRAP: Passing Unsupported Reasoning Effort to a Subagent]`:** Always resolve effort through the shared fallback ladder before invoking a CLI harness.
+* **Zone 3 `_upstream/` Purity:** Never edit Zone 3 (`_upstream/open_notebook/` or `_upstream/learnharness/`) with DeepTutor-specific glue; put all adapters and bridges in Zone 4 so external upstreams remain cleanly pullable.
