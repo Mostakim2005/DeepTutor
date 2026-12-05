@@ -154,6 +154,7 @@ Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` and `apps/d
   * `deeptutor/extensions/pentagram/registry.py :: load_ecosystem_registry`
   * `deeptutor/extensions/pentagram/auth.py :: install_pentagram_auth`
   * `deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`
+  * `deeptutor/extensions/pentagram/rag_manager.py :: RagManagerClient._post_retrieve_sync`
   * `deeptutor/extensions/pentagram/obsidian_live.py :: try_live_search`
   * `deeptutor/extensions/pentagram/mcp_config.py :: merge_pentagram_mcp_servers`
   * `deeptutor/extensions/pentagram/providers.py :: build_cliproxyapi_provider_spec`

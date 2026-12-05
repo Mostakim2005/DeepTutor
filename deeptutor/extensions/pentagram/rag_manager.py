@@ -44,6 +44,8 @@ class RagManagerConfig:
     server_url: str
     token: str | None = None
     collection: str | None = None
+    cluster: str | None = None
+    domain: str | None = None
     timeout_s: float = 15.0
     rerank: bool | None = None
 
@@ -60,6 +62,8 @@ def config_from_entry(entry: dict[str, Any] | None) -> RagManagerConfig:
 
     token = str(data.get("api_key") or "").strip() or get_pentagram_token("ragManager")
     collection = str(data.get("collection") or data.get("workspace") or "").strip() or None
+    cluster = str(data.get("cluster") or "").strip() or None
+    domain = str(data.get("domain") or "").strip() or None
     timeout_raw = data.get("timeout_s")
     try:
         timeout_s = max(1.0, float(timeout_raw)) if timeout_raw is not None else 15.0
@@ -71,6 +75,8 @@ def config_from_entry(entry: dict[str, Any] | None) -> RagManagerConfig:
         server_url=server_url,
         token=token,
         collection=collection,
+        cluster=cluster,
+        domain=domain,
         timeout_s=timeout_s,
         rerank=rerank,
     )
@@ -90,6 +96,8 @@ def _format_hit_content(hits: list[dict[str, Any]]) -> tuple[str, list[dict[str,
         ).strip()
         uri = str(hit.get("uri") or hit.get("deep_link") or "").strip()
         collection = str(hit.get("collection") or "").strip()
+        cluster = str(hit.get("cluster") or "").strip()
+        domain = str(hit.get("domain") or "").strip()
         score = hit.get("score")
 
         header_parts = [f"[{idx}] {source_path}"]
@@ -107,6 +115,10 @@ def _format_hit_content(hits: list[dict[str, Any]]) -> tuple[str, list[dict[str,
             "collection": collection,
             "provider": RAG_MANAGER_PROVIDER,
         }
+        if cluster:
+            source_entry["cluster"] = cluster
+        if domain:
+            source_entry["domain"] = domain
         if score is not None:
             source_entry["score"] = score
         if text:
@@ -128,6 +140,8 @@ class RagManagerClient:
         *,
         mode: str = DEFAULT_MODE,
         top_k: int = 8,
+        cluster: str | None = None,
+        domain: str | None = None,
     ) -> dict[str, Any]:
         endpoint = f"{self.config.server_url}/retrieve"
         payload: dict[str, Any] = {
@@ -137,6 +151,12 @@ class RagManagerClient:
         }
         if self.config.collection:
             payload["collection"] = self.config.collection
+        resolved_cluster = str(cluster if cluster is not None else (self.config.cluster or "")).strip()
+        resolved_domain = str(domain if domain is not None else (self.config.domain or "")).strip()
+        if resolved_cluster:
+            payload["cluster"] = resolved_cluster
+        if resolved_domain:
+            payload["domain"] = resolved_domain
         if self.config.rerank is not None:
             payload["rerank"] = self.config.rerank
 
@@ -195,12 +215,16 @@ class RagManagerClient:
         *,
         mode: str = DEFAULT_MODE,
         top_k: int = 8,
+        cluster: str | None = None,
+        domain: str | None = None,
     ) -> dict[str, Any]:
         return await asyncio.to_thread(
             self._post_retrieve_sync,
             query,
             mode=mode,
             top_k=top_k,
+            cluster=cluster,
+            domain=domain,
         )
 
     def kg_status_sync(self, *, include_probes: bool = False) -> dict[str, Any]:
@@ -294,8 +318,16 @@ class RagManagerPipeline:
         except (TypeError, ValueError):
             top_k = 8
 
+        cluster = str(kwargs.get("cluster") or "").strip() or None
+        domain = str(kwargs.get("domain") or "").strip() or None
+        retrieve_kwargs: dict[str, Any] = {"mode": mode, "top_k": top_k}
+        if cluster is not None:
+            retrieve_kwargs["cluster"] = cluster
+        if domain is not None:
+            retrieve_kwargs["domain"] = domain
+
         try:
-            result = await self._client(config).retrieve(query, mode=mode, top_k=top_k)
+            result = await self._client(config).retrieve(query, **retrieve_kwargs)
         except Exception as exc:
             self.logger.warning("RAG Manager search failed for '%s': %s", kb_name, exc)
             return self._error_result(query, exc, error_type="retrieval_error")

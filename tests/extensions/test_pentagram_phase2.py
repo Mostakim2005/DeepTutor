@@ -65,10 +65,12 @@ def test_rag_manager_pipeline_search_and_provenance(monkeypatch, tmp_path: Path)
     monkeypatch.setenv(REGISTRY_ENV_VAR, str(reg_file))
     monkeypatch.delenv(SECRETS_ENV_VAR, raising=False)
 
-    cfg = config_from_entry({"collection": "nihon-vault"})
+    cfg = config_from_entry({"collection": "nihon-vault", "cluster": "academic", "domain": "Physics"})
     assert cfg.server_url == "http://127.0.0.1:27130"
     assert cfg.token == "rag-tok-123"
     assert cfg.collection == "nihon-vault"
+    assert cfg.cluster == "academic"
+    assert cfg.domain == "Physics"
 
     content, sources = _format_hit_content(
         [
@@ -78,6 +80,8 @@ def test_rag_manager_pipeline_search_and_provenance(monkeypatch, tmp_path: Path)
                 "source": "Nihon/EM.md",
                 "uri": "obsidian://open?vault=Nihon&file=EM",
                 "collection": "nihon-vault",
+                "cluster": "academic",
+                "domain": "Physics",
                 "score": 0.94,
             }
         ]
@@ -85,6 +89,8 @@ def test_rag_manager_pipeline_search_and_provenance(monkeypatch, tmp_path: Path)
     assert "obsidian:Nihon/EM.md#maxwell" in content
     assert sources[0]["xref_id"] == "obsidian:Nihon/EM.md#maxwell"
     assert sources[0]["uri"] == "obsidian://open?vault=Nihon&file=EM"
+    assert sources[0]["cluster"] == "academic"
+    assert sources[0]["domain"] == "Physics"
 
     class _FakeClient:
         def __init__(self, config: RagManagerConfig) -> None:
@@ -239,6 +245,8 @@ def test_pentagram_mcp_injection_and_user_precedence(monkeypatch, tmp_path: Path
 
 
 def test_rag_manager_client_http_roundtrip() -> None:
+    seen_payloads: list[dict[str, Any]] = []
+
     class _RagStub(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return
@@ -246,6 +254,7 @@ def test_rag_manager_client_http_roundtrip() -> None:
         def do_POST(self) -> None:  # noqa: N802
             length = int(self.headers.get("Content-Length", "0"))
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            seen_payloads.append(payload)
             body = json.dumps(
                 {
                     "results": [
@@ -253,6 +262,8 @@ def test_rag_manager_client_http_roundtrip() -> None:
                             "text": f"Match for {payload['query']}",
                             "xref_id": "rag:doc-1#c1",
                             "source": "doc-1.md",
+                            "cluster": payload.get("cluster", "academic"),
+                            "domain": payload.get("domain", "Mathematics"),
                         }
                     ]
                 }
@@ -269,9 +280,13 @@ def test_rag_manager_client_http_roundtrip() -> None:
     thread.start()
     try:
         client = RagManagerClient(RagManagerConfig(server_url=f"http://127.0.0.1:{port}"))
-        result = asyncio.run(client.retrieve("eigenvalues"))
+        result = asyncio.run(client.retrieve("eigenvalues", cluster="academic", domain="Mathematics"))
         assert "Match for eigenvalues" in result["content"]
         assert result["sources"][0]["xref_id"] == "rag:doc-1#c1"
+        assert result["sources"][0]["cluster"] == "academic"
+        assert result["sources"][0]["domain"] == "Mathematics"
+        assert seen_payloads[-1]["cluster"] == "academic"
+        assert seen_payloads[-1]["domain"] == "Mathematics"
     finally:
         server.shutdown()
         server.server_close()
