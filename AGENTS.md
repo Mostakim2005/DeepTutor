@@ -14,6 +14,7 @@
 - **Runtime / Stack:** Python 3.11–3.14 (`pyproject.toml`, local `.venv` 3.12), Typer + FastAPI + uvicorn + WebSocket; Node.js 22 LTS + Next.js 16 + React 19 + TypeScript 5 + Electron 45 (`apps/desktop/`).
 - **Target OS / Output:** Windows x64 primary (`apps/desktop/` portable package).
 - **Shared Libraries & Local Ports:** API `:8001`, Web `:3782`, RAG Manager `:27130`, Obsidian Agent Manager `:27125`, AnkiConnect `:8765`, CLIProxyAPI `:8317`, Ollama `:11434`, Paradee TTS `:8855`. Discover peers from `%USERPROFILE%\.local\share\ecosystem-registry.json`.
+- **Integrates With:** `RAG Manager` (`:27130`), `Obsidian Agent Manager` (`:27125`), `AnkiConnect` (`:8765`), `Anki Pentagram Bridge` (`:8766`), `GaussBoard`, `Mermaid Manager`, `Paradee TTS` (`:8855`), `@contract :: pentagram-interop` (`@pc-manager/contracts/pentagram-interop.md`, `@pc-manager/initiatives/pentagram-rag-completion.md`)
 
 ## 3. Verification & Build Commands
 *(Mirrored in `.github/workflows/tests.yml`, `docs-parity.yml`, `repository-hygiene.yml`, and `ci.yml`.)*
@@ -23,7 +24,7 @@
 - **Structure & hygiene:** `python scripts/validate-repo.py` and `python scripts/check_workspace_hygiene.py`.
 
 ## 4. Repository Layout & Fork Code Separation
-- `deeptutor/`, `deeptutor_cli/` — Python backend & Typer CLI; `web/` — Next.js frontend; `apps/desktop/` — Electron shell; `packages/chat-engine/` — chat engine; `scripts/` — `configure_ai.py`, `validate-repo.py`, `report-ci-failure.py`; `docs/` — Plain Markdown suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/`); `docs-for-dev/` — upstream-owned handbook (never add fork notes there); `downloads/` — gitignored reference clones; `preview/` — temporary HTML previews only.
+- `deeptutor/`, `deeptutor_cli/` — Python backend & Typer CLI; `web/` — Next.js frontend; `apps/desktop/` — Electron shell; `packages/chat-engine/` — chat engine; `scripts/` — `configure_ai.py`, `validate-repo.py`, `report-ci-failure.py`; `docs/` — Plain Markdown suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/implementation-plan.md`, `modules/export-engine.md`, `modules/runtime-internals.md`, `modules/fork-audit-history.md`, `modules/upstream-merge-history.md`); `docs-for-dev/` — upstream-owned handbook (never add fork notes there); `downloads/` — gitignored reference clones; `preview/` — temporary HTML previews only.
 - **Four-Way Code Separation:** Zone 1 (Upstream DeepTutor Core via minimal `# [FORK-HOOK: ...]` seams), Zone 2 (Fork-native `pentagram/`, `export/`, custom subagents, Paradee TTS), Zone 3 (`_upstream/open_notebook/`, `_upstream/learnharness/` tracked via `UPSTREAM_PROVENANCE.json` — keep Zone 3 pure), Zone 4 (Custom adapters/SQLite/UI glue importing Zone 4 -> Zone 3 only).
 
 ## 5. Critical Trap Warnings

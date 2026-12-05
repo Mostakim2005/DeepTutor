@@ -116,3 +116,29 @@ The fork-scoped audit found 25 defects and 7 UI issues in fork-authored code; th
 * `deeptutor/services/subagent/model_preferences.py :: _coerce`
 * `web/lib/export/html-builder.ts :: safeHref`
 * `deeptutor/runtime/launcher.py :: _launch_detached`
+
+---
+
+## Part 5 — Earlier Fork Defect & Root-Cause Log (BUG-001–BUG-019)
+
+| ID | Area | Symptom | Root Cause | Resolution |
+| :--- | :--- | :--- | :--- | :--- |
+| BUG-001 | Windows launcher | `deeptutor start` spawned `[sys.executable, "-m", ...]`, throwing `Error: No such option: -m` | On Windows, `sys.executable` pointed at `deeptutor.exe` | Added `deeptutor/runtime/launcher.py :: _python_interpreter` to resolve venv `python.exe` |
+| BUG-002 | Detached process | `Popen` failed with handle-inheritance errors in detached mode | Windows forbids `close_fds=True` with redirected log handles | Set `close_fds = sys.platform != "win32"` + `CREATE_NEW_PROCESS_GROUP \| CREATE_NO_WINDOW` in `deeptutor/runtime/launcher.py :: _launch_detached` |
+| BUG-003 | Gemini reasoning | `reasoning_effort="minimal"` returned HTTP 400 | `deeptutor/services/llm/reasoning_params.py :: _MINIMAL_NOT_OFF_PATTERNS` injected `minimal` for Gemini 3 | Gemini 3 exposes `none\|low\|medium\|high`; `minimal`/`minimum` coerced to `none` |
+| BUG-004 | Codex catalog | `gpt-4o` failed on Codex OAuth | Stale `llm-profile-agent-setup` profile remained in `model_catalog.json` | Removed obsolete profile |
+| BUG-005 | Windows CLI apps | Install failed with `ensurepip` and `Git executable not found` | `deeptutor/services/cli_apps/installer.py :: _steps` hardcoded `bin/python` and stripped `SystemRoot`/`PATHEXT`/`COMSPEC` | Handled Windows `Scripts`, preserved system env vars, enabled `uv` fast path |
+| BUG-006 | InferX provider | DeepSeek Flash returned HTTP 429 | Only oversubscribed `-basic` endpoint registered | Registered non-basic endpoints; defaulted to `deepseek-v4.1-flash-1017` |
+| BUG-007 | Subagent catalog | `/api/subagents/options` crashed with `NameError: BackendModel` | `deeptutor/services/subagent/models.py :: _antigravity_options` used wrong class | Replaced with `ModelOption(slug=..., display_name=...)` |
+| BUG-008 | DeepSeek Harness | `dsh` not detected on Windows | Runtime `bin` missing from PATH; running servers miss PATH edits | Added runtime dir to user PATH and fallback search in `deeptutor/services/subagent/process.py :: resolve_cli_command` |
+| BUG-009 | DeepSeek Harness | Headless profile returned `MISSING_CREDENTIAL` | Headless profile disabled local credentials extension | Re-enabled local credentials and routed defaults to configured profile |
+| BUG-010 | Gemini quota | `gemini-4-argon` 429 / `gemini-3.8-flash` timeout | Free tier had no quota for those models | Pruned both from Gemini catalog |
+| BUG-011 | Command Code | `cmdc exited with code 1` on unminted session ID | Passed `--session dt-...` before transcript existed | Added `deeptutor/services/subagent/command_code.py :: _session_exists` checking `.jsonl` |
+| BUG-012 | OpenCode | `405 Method Not Allowed` and HTTP 402 | OpenCode v2.2.5 moved REST under `/api/` and defaulted to paid model | Retargeted routes and added `deeptutor/services/subagent/opencode_family.py :: _configure_session_model` |
+| BUG-013 | Command Code effort | `Unknown effort "medium"` | Command Code accepts `off\|low\|high\|max` only | Added `_EFFORT_ALIASES`, `.jsonl` check, and stderr propagation |
+| BUG-014 | Handoff overrides | Selected KB model/effort ignored | `deeptutor/capabilities/handoff/capability.py` ignored KB metadata | Applied `meta["model"]` / `meta["effort"]` and added variant support |
+| BUG-015 | Effort rejection | Models without adjustable effort failed | `cmdc`/OpenCode reject unsupported `--effort`/`variant` | Added automatic retry without effort/variant |
+| BUG-016 | Export | Only flat Markdown existed | `web/lib/chat-export.ts` stripped traces/tables/math | Built `web/lib/export/` exposed via `web/features/export/ExportChatModal.tsx :: ExportChatModal` |
+| BUG-017 | Export UI | Header said "Download Markdown"; no per-message picker | Old label + missing selection hook | Added `web/features/export/useExportSelection.ts :: useExportSelection` and `web/features/export/ExportMessagePicker.tsx :: ExportMessagePicker` |
+| BUG-018 | Model picker & export | Missing pin/hide; Word/PDF lacked headers/outline | Plain buttons and bare builders | Added `web/components/chat/home/AnswerModeMenu.tsx :: ModelPreferenceActions`, outline levels, repeating headers |
+| BUG-019 | LaTeX & PDF | Cascading KaTeX failures; mojibake in jsPDF | Non-idempotent `wrapBareEnvironments` + no Unicode font | Made normalization idempotent and added `printPublicationPdf` |

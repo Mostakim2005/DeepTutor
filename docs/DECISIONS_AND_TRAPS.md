@@ -149,11 +149,11 @@ All new fork features live under `deeptutor/extensions/<feature>/` (and `web/fea
 Reuse code, prompts, and UI components from `lfnovo/open-notebook` and `amosblomqvist/learnharness` under a strict **Four-Way Separation** (Zone 1 Upstream DeepTutor, Zone 2 Fork Native, Zone 3a/3b `_upstream/` verbatim cores with `UPSTREAM_PROVENANCE.json`, Zone 4 custom bridges) while skipping SurrealDB, Electron, and core LangGraph/Esperanto bloat.
 * **Decision Maker:** Human *(Zone 3 cores, Zone 1 `# [FORK-HOOK]` seams, and Zone 4 Phases A–D implemented)*
 * **Options Considered:** Rejected standalone repos, SurrealDB, LearnHarness's Electron shell, and forcing LangGraph/Esperanto (`podcast-creator`) into core `.venv`. Chose Four-Way Separation: Zone 3a (`_upstream/open_notebook/` + `content-core`), Zone 3b (`_upstream/learnharness/`, AGPL-3.0 isolated), and Zone 4 bridges (`transformations/`, `youtube_queue/`, `diagnostic_dag/`, native multi-speaker `audio_overview` + `Paradee TTS`) behind `# [FORK-HOOK]` seams.
-* **Full Blueprint:** [learnharness-open-notebook-blueprint.md](modules/learnharness-open-notebook-blueprint.md)
+* **Full Blueprint:** [implementation-plan.md](modules/implementation-plan.md)
 
 ### Consume Centralized Concept Graph From RAG Manager
 Host the primary LightRAG + Learning-Ontology + HippoRAG (Personalized PageRank) + optional RAPTOR concept graph and tiered RAM/SSD vector store inside `RAG Manager` (`:27130`) and have DeepTutor query it through `RagManagerPipeline` rather than building duplicate per-book LightRAG/GraphRAG indexes inside DeepTutor.
-* **Decision Maker:** Human *(planning recorded; implementation deferred)*
+* **Decision Maker:** Human *(Implemented via `RagManagerPipeline` `graph`/`associative`/`summary` modes + `cluster`/`domain` forwarding)*
 * **Options Considered:**
   * **Rejected:** Indexing hundreds of 1,000-page books separately inside DeepTutor's local LightRAG/GraphRAG KBs (duplicates storage, costs extra LLM tokens, and isolates the graph from Obsidian, Anki, and Antigravity).
   * **Chosen:** Keep DeepTutor's existing `rag_manager` connected KB (`deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`) as the retrieval bridge to `RAG Manager`'s centralized **Summary-First KG** (RAPTOR chapter summaries with ~30–35 IQ model → Learning-Ontology + LightRAG entity graph with ~55–65+ IQ model → zero-LLM HippoRAG PPR), **Cross-Encoder Reranker** (top-40 hybrid hits), and `xref_edges`, while reserving DeepTutor's built-in LightRAG only for optional ad-hoc experiments and using Antigravity on demand for live concept synthesis.

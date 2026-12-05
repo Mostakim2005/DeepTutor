@@ -165,7 +165,7 @@ Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` and `apps/d
   * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
   * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`
   * `deeptutor/api/run_server.py :: uvicorn.run`
-* **Full Detail:** [pentagram-audit-and-upgrades.md](modules/pentagram-audit-and-upgrades.md)
+* **Full Detail:** [implementation-plan.md](modules/implementation-plan.md) (`@contract :: pentagram-interop`, `@pc-manager/contracts/pentagram-interop.md`, `@pc-manager/initiatives/pentagram-rag-completion.md`)
 
 ### Turn Submission and Replay
 A submitted turn is admitted once, persisted as events, and replayed to a reconnecting client without a second model call.
@@ -232,4 +232,4 @@ Choosing a Paradee voice lazily starts the local speech service and falls back c
 * **To add an export format:** add a builder under `web/lib/export/`, export it from `index.ts`, extend `ExportFormat` in `types.ts`, wire `ExportChatModal`, and run `cd web && npm run typecheck`.
 * **To add a subagent backend:** implement `SubagentBackend` in `deeptutor/services/subagent/`, register it in `registry.py`, add model options in `models.py`, normalize effort, and verify a real session.
 * **To sync a new upstream release:** fetch tags, create `sync/vX.Y.Z`, merge with `--no-commit`, keep local behavior on collisions, run the check suite, commit, and fast-forward `main` only after approval.
-* **To reuse Open Notebook or LearnHarness code:** place verbatim/minimal-port upstream files in Zone 3 (`deeptutor/extensions/_upstream/<repo>/` or `web/features/_upstream/<repo>/` with `UPSTREAM_PROVENANCE.json`) and all DeepTutor bridges/adapters in Zone 4 (`deeptutor/extensions/<bridge>/` or `web/features/<bridge>/`); see [learnharness-open-notebook-blueprint.md](modules/learnharness-open-notebook-blueprint.md).
+* **To reuse Open Notebook or LearnHarness code:** place verbatim/minimal-port upstream files in Zone 3 (`deeptutor/extensions/_upstream/<repo>/` or `web/features/_upstream/<repo>/` with `UPSTREAM_PROVENANCE.json`) and all DeepTutor bridges/adapters in Zone 4 (`deeptutor/extensions/<bridge>/` or `web/features/<bridge>/`); see [implementation-plan.md](modules/implementation-plan.md).

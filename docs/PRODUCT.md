@@ -116,7 +116,28 @@ Learners can save reusable export presets, restore the last-used preset, and exp
 * **Visual / UI Behavior:** The export modal exposes saved presets and a one-click Anki CSV action from quiz and mastery sessions.
 * **Verified By:** `tests/unit/test_export_presets.py :: load_export_presets`; `web/tests/lib/anki-csv.spec.ts :: quizQuestionsToAnkiCards`
 
+### Pentagram & RAG Manager Integration
+Connects DeepTutor to `RAG Manager` (`:27130`), live+disk `Obsidian Agent Manager` (`:27125`), server-side `AnkiConnect` (`:8765`), `CLIProxyAPI` (`:8317`), and loopback-first bindings under `@contract :: pentagram-interop` (Phases 1–4 implemented under `deeptutor/extensions/pentagram/`).
+* **Verified By:** `tests/extensions/test_pentagram_phase1.py :: test_pentagram_auth_scoped_mode`, `tests/extensions/test_pentagram_phase2.py :: test_rag_manager_pipeline_search_and_provenance`, `tests/extensions/test_pentagram_phase3.py :: test_doctor_pentagram_peer_probes_non_destructive`, `tests/extensions/test_pentagram_phase4.py :: test_anki_connect_proxy_http_roundtrip_and_offline_fallback`
+* **User Intention:** Eliminate duplicate KB indexing, unsafe `0.0.0.0` defaults, hardcoded local paths, and browser-CORS blocks across DeepTutor, Obsidian, GaussBoard, Mermaid Manager, and Anki while keeping all fork code isolated under `deeptutor/extensions/`.
+
+### LearnHarness Diagnostic DAG And Open Notebook Workflow
+Incorporates LearnHarness's 4-stage diagnostic mastery loop (`Measure -> Plan DAG -> Teach -> Practice` + deterministic compaction) and Open Notebook's `content-core`, Fabric-style Transformations + Insight Cards, per-source 3-state context toggles (`Off`/`Summary`/`Full`), and multi-speaker podcasts (`Paradee TTS`) directly into the DeepTutor fork (Phases A, C, D implemented).
+* **Verified By:** `tests/extensions/test_transformations_phase_a.py :: test_store_seeds_defaults_and_crud_roundtrip`, `tests/extensions/test_multi_speaker_podcast_phase_c.py :: test_multi_speaker_paradee_synthesis_and_offline_fallback`, `tests/extensions/test_diagnostic_dag_phase_d.py :: test_stage_transitions_quiz_statuses_coverage_and_compaction`
+* **User Intention:** Probe baseline understanding via a concept DAG before lecturing and provide source-centric transformations, granular context control, and multi-speaker local podcasts without adopting a separate app or database.
+
+### YouTube Queue Transcript Triage And Obsidian RAG Bridge
+Receives YouTube URLs or watch-queue batches over loopback HTTP from `Web Clipper Manager`, extracts captions/chapters via `content-core` / `video_learning` (with `RAG Manager` Groq Whisper fallback), generates timestamped Watch-or-Skip summaries via Transformations, saves canonical `xref_id` notes into Obsidian `Nihon`, and triggers `RAG Manager` (`:27130`) re-indexing (Phase B implemented).
+* **Verified By:** `tests/extensions/test_youtube_queue_phase_b.py :: test_extractor_captioned_and_whisper_fallback`, `tests/extensions/test_youtube_queue_phase_b.py :: test_ingest_idempotency_by_video_id`
+* **User Intention:** Read a timestamped summary before watching a long video, jump straight to high-signal `?t=` segments, and automatically compound takeaways into Obsidian `Nihon` and `RAG Manager`.
+
+### RAG Manager Concept Graph Retrieval
+Extends DeepTutor's retrieval-only `RagManagerPipeline` (`deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`) to consume `RAG Manager`'s centralized LightRAG + Learning-Ontology + HippoRAG (Personalized PageRank) + optional RAPTOR summary graph and `xref_edges` over `POST http://127.0.0.1:27130/retrieve` (`hybrid`, `graph`, `associative`, `summary` modes plus `cluster` and `domain` filters) with zero local index duplication.
+* **Verified By:** `tests/extensions/test_pentagram_phase2.py :: test_rag_manager_pipeline_search_and_provenance`
+* **User Intention:** Keep the concept graph centralized inside `RAG Manager` so all Pentagram apps share one conceptual map without duplicating 1,000-page book indexes inside DeepTutor.
+
 ## 3. Planned Features & App-Merge Wishlist
+*(Phased roadmap, completed extension specs, and verification checklist live in [implementation-plan.md](modules/implementation-plan.md).)*
 
 ### Guided Upstream Intake
 A repeatable checklist that diffs a new upstream tag, classifies commits by subsystem, and flags likely collisions before merging.
@@ -126,31 +147,12 @@ A repeatable checklist that diffs a new upstream tag, classifies commits by subs
 Tag-triggered builds that attach portable Windows and macOS artifacts instead of storing binaries in the repository.
 * **User Intention:** Ship the fork's desktop build without committing build outputs.
 
-### Pentagram & RAG Manager Integration
-Connect DeepTutor to `RAG Manager` (`:27130`), live+disk `Obsidian Agent Manager` (`:27125`), server-side `AnkiConnect` (`:8765`), `CLIProxyAPI` (`:8317`), and loopback-first bindings under the Pentagram Integration Contract (Phases 1–4 implemented under `deeptutor/extensions/pentagram/`).
-* **Verified By (Phases 1–4):** `tests/extensions/test_pentagram_phase1.py :: test_pentagram_auth_scoped_mode`, `tests/extensions/test_pentagram_phase2.py :: test_rag_manager_pipeline_search_and_provenance`, `tests/extensions/test_pentagram_phase3.py :: test_doctor_pentagram_peer_probes_non_destructive`, `tests/extensions/test_pentagram_phase4.py :: test_anki_connect_proxy_http_roundtrip_and_offline_fallback`
-* **User Intention:** Eliminate duplicate KB indexing, unsafe `0.0.0.0` defaults, hardcoded local paths, and browser-CORS blocks across DeepTutor, Obsidian, GaussBoard, Mermaid Manager, and Anki while keeping all fork code isolated under `deeptutor/extensions/`.
-
-### FSRS & CLI Automation Parity
-Align Practice scheduling with FSRS, push flashcards directly to Anki/Practice Engine with `xref_id` links, register `deeptutor://`, and standardize `--format json` across `deeptutor_cli`.
-* **User Intention:** Make spaced repetition, desktop deep links, and headless CLI workflows consistent across every Pentagram app without losing review-event replayability.
+### CLI JSON And Dry Run Tail Parity
+Ensure remaining `deeptutor_cli` subcommands (`kb add/sync`, `workspace_cmd.py`, `partner.py`, `book.py`, `memory.py`) emit standardized `emit_cli_result()` `--format json` payloads and `0`/`1`/`2`/`3` exit codes.
+* **User Intention:** Make every headless CLI workflow deterministic across Pentagram scripts and agents.
 
 ### Deferred Audit Backlog
 Lateral features and OSS evaluations that were reviewed, deliberately deferred, and must not be silently dropped.
 * **Deferred Lateral Items:** document import into a workspace (`L-02`), bulk workspace ZIP export (`L-04`), in-app transcript print parity (`L-05`), subagent trace sidecar (`L-07`), accessible export metadata (`L-08`), and an "explain this export" trust surface (`L-10`).
-* **Deferred / Rejected OSS:** `reamkit` reference only (`OSS-03`), `officeParser` inverse import (`OSS-04`), MathJax as canonical TeX source (`OSS-05`), `exceljs` for export (`OSS-06`, retained only for previews), and a deliberately not-recommended set (`OSS-07`).
+* **Deferred / Rejected OSS:** `reamkit` reference only (`OSS-03`), `officeParser` inverse import (`OSS-04`), MathJax as canonical TeX source (`OSS-05`), `exceljs` for export (`OSS-06`, retained only for previews), bundled Unicode font bytes for `pdf-lib` (`BUG-03`), and `OSS-07`.
 * **User Intention:** Keep the reviewed backlog visible so a future audit re-evaluates it instead of rediscovering it.
-
-### LearnHarness Diagnostic DAG And Open Notebook Workflow
-Incorporate LearnHarness's 4-stage diagnostic mastery loop (Measure → Plan prerequisite DAG → Teach step-by-step → Practice + deterministic compaction) and Open Notebook's `content-core`, Fabric-style Transformations + Insight Cards, per-source 3-state context toggles (`Off`/`Summary`/`Full`), and `podcast-creator` (1–4 speakers via `Paradee TTS`) directly into the DeepTutor fork.
-* **Verified By (Phases A, C, D):** `tests/extensions/test_transformations_phase_a.py :: test_store_seeds_defaults_and_crud_roundtrip`, `tests/extensions/test_multi_speaker_podcast_phase_c.py :: test_multi_speaker_paradee_synthesis_and_offline_fallback`, `tests/extensions/test_diagnostic_dag_phase_d.py :: test_stage_transitions_quiz_statuses_coverage_and_compaction`
-* **User Intention:** Reuse proven code, packages, prompts, and UI components from both repos (license is a non-issue) so DeepTutor probes baseline understanding via a concept DAG before lecturing and provides source-centric transformations, granular context control, and multi-speaker local podcasts without adopting a separate app or database.
-
-### YouTube Queue Transcript Triage And Obsidian RAG Bridge
-Receive YouTube URLs or watch-queue batches over loopback HTTP from `Web Clipper Manager`, extract captions/chapters via `content-core` / `video_learning` (with `RAG Manager` Groq Whisper fallback), generate timestamped Watch-or-Skip summaries via Transformations, save canonical `xref_id` notes into Obsidian `Nihon`, and trigger `RAG Manager` (`:27130`) re-indexing.
-* **Verified By (Phase B):** `tests/extensions/test_youtube_queue_phase_b.py :: test_extractor_captioned_and_whisper_fallback`, `tests/extensions/test_youtube_queue_phase_b.py :: test_ingest_idempotency_by_video_id`
-* **User Intention:** Read a timestamped summary before watching a long video, jump straight to high-signal `?t=` segments, and automatically compound every learned takeaway into Obsidian `Nihon` and `RAG Manager` inside the existing Pentagram ecosystem.
-
-### RAG Manager Concept Graph Retrieval
-Extend DeepTutor's retrieval-only `RagManagerPipeline` (`deeptutor/extensions/pentagram/rag_manager.py`) to consume `RAG Manager`'s centralized LightRAG + Learning-Ontology + HippoRAG (Personalized PageRank) + optional RAPTOR summary graph and `xref_edges` over `POST http://127.0.0.1:27130/retrieve` (adding `graph` / `associative` / `summary` modes alongside graph-enriched `hybrid`, plus optional `cluster` (`academic`/`cognition`/`general`/`all`) and `domain` filters with backward-compatible `collection` mapping) with zero local index duplication.
-* **User Intention:** Keep the LightRAG + Learning-Ontology + HippoRAG + RAPTOR concept graph and switchable RAM/SSD vector storage centralized inside `RAG Manager` so DeepTutor, Obsidian, Anki, and Antigravity/MCP agents all share one up-to-date conceptual map without duplicating 1,000-page book indexes inside DeepTutor.
