@@ -3,6 +3,9 @@
 > Inherits universal operating rules, tool routing, security boundaries, and delivery workflow from global `AGENTS.md`. Do not duplicate those rules here.
 
 ## 1. Run & Recover
+- **Start / Stop:** `.\start.bat` | `.\stop.bat`
+- **Health & Diagnostics:** `.\doctor.bat` (or `.\doctor.bat --json`, `.\doctor.bat --smoke`)
+- **Full Runbook & CLI Guide:** `docs/RUNBOOK.md`
 - **Python syntax & tests:** `.venv/Scripts/python.exe -m compileall -q deeptutor deeptutor_cli` and `.venv/Scripts/python.exe -m pytest -q`
 - **Fast frontend gate:** `cd web && npm run check:fast`
 - **Repo hygiene & doc parity:** `python scripts/validate-repo.py` and `python scripts/check_workspace_hygiene.py`.
@@ -24,7 +27,7 @@
 - **Structure & hygiene:** `python scripts/validate-repo.py` and `python scripts/check_workspace_hygiene.py`.
 
 ## 4. Repository Layout & Fork Code Separation
-- `deeptutor/`, `deeptutor_cli/` — Python backend & Typer CLI; `web/` — Next.js frontend; `apps/desktop/` — Electron shell; `packages/chat-engine/` — chat engine; `scripts/` — `configure_ai.py`, `validate-repo.py`, `report-ci-failure.py`; `docs/` — Plain Markdown suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/implementation-plan.md`, `modules/export-engine.md`, `modules/runtime-internals.md`, `modules/fork-audit-history.md`, `modules/upstream-merge-history.md`); `docs-for-dev/` — upstream-owned handbook (never add fork notes there); `downloads/` — gitignored reference clones; `preview/` — temporary HTML previews only.
+- `deeptutor/`, `deeptutor_cli/` — Python backend & Typer CLI; `web/` — Next.js frontend; `apps/desktop/` — Electron shell; `packages/chat-engine/` — chat engine; `scripts/` — `doctor.py`, `configure_ai.py`, `validate-repo.py`, `report-ci-failure.py`; `docs/` — Plain Markdown suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `RUNBOOK.md`, `modules/implementation-plan.md`, `modules/export-engine.md`, `modules/runtime-internals.md`, `modules/fork-audit-history.md`, `modules/upstream-merge-history.md`); `docs-for-dev/` — upstream-owned handbook (never add fork notes there); `downloads/` — gitignored reference clones; `preview/` — temporary HTML previews only.
 - **Four-Way Code Separation:** Zone 1 (Upstream DeepTutor Core via minimal `# [FORK-HOOK: ...]` seams), Zone 2 (Fork-native `pentagram/`, `export/`, custom subagents, Paradee TTS), Zone 3 (`_upstream/open_notebook/`, `_upstream/learnharness/` tracked via `UPSTREAM_PROVENANCE.json` — keep Zone 3 pure), Zone 4 (Custom adapters/SQLite/UI glue importing Zone 4 -> Zone 3 only).
 
 ## 5. Critical Trap Warnings
