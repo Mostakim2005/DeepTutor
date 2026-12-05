@@ -1,6 +1,6 @@
 # Non-Frontier LLM Implementation Playbook (`non-frontier-implementation-playbook.md`)
 
-> **1-Line Summary:** Step-by-step, copy-paste-safe implementation guide for completing the mechanical CRUD, router, and UI work for Phases A–D on top of the Zone 3 cores and Zone 1 `# [FORK-HOOK]` seams. *(Status: Phases A–D implemented and verified under Zone 4 + Zone 3a/3b.)*
+> Step-by-step, copy-paste-safe implementation guide for completing the mechanical CRUD, router, and UI work for Phases A–D on top of the Zone 3 cores and Zone 1 `# [FORK-HOOK]` seams. *(Status: Phases A–D implemented and verified under Zone 4 + Zone 3a/3b.)*
 
 ## 0. Hard Guardrails (Read Before Editing Any File)
 

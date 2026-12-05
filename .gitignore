@@ -297,3 +297,7 @@ dmypy.json
 *.mp3
 *.wav
 *.ogg
+
+# CI logs & failure reports
+.ci-logs/
+.ci-report/

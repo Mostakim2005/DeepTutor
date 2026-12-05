@@ -1,10 +1,10 @@
 # Runtime Internals (`runtime-internals.md`)
 
-> **1-Line Summary:** Deep-dive diagrams and anchor lists for capability/tool composition, subagent connectors, and the Windows launcher/CLI-app runtime; the canonical subsystem headers stay in `docs/ARCHITECTURE.md`.
+> Deep-dive diagrams and anchor lists for capability/tool composition, subagent connectors, and the Windows launcher/CLI-app runtime; the canonical subsystem headers stay in `docs/ARCHITECTURE.md`.
 
 ## Capability and Tool Composition
 
-* **Linked Subsystem:** `[SUBSYSTEM: Capability and Tool Composition]`
+* **Linked Subsystem:** `Capability and Tool Composition`
 * **Plain-English Walkthrough:** `CapabilityRegistry` maps a normalized context to one turn-owning capability. `ToolRegistry` exposes single operations, while the shared composition module turns context, user toggles, and capability requirements into a `ToolMountFlags` set, so a sensitive tool cannot appear merely because the model asked for it.
 
 ```mermaid
@@ -39,7 +39,7 @@ flowchart LR
 
 ## Subagent Connectors
 
-* **Linked Subsystem:** `[SUBSYSTEM: Subagent Connectors]`
+* **Linked Subsystem:** `Subagent Connectors`
 * **Plain-English Walkthrough:** Each backend owns its process or HTTP transport, session creation, transcript parsing, and error mapping. `binding.py` reads the composer's chosen connection, model, and effort for the turn; the registry resolves the backend; a non-zero exit is surfaced as a failure rather than a success with streamed text.
 
 ```mermaid
@@ -74,7 +74,7 @@ flowchart LR
 
 ## Model Preference Concurrency
 
-* **Linked Decisions:** `[DECISION: Human-Editable JSON for Model Preferences]`
+* **Linked Decisions:** `Human Editable JSON for Model Preferences`
 * **Plain-English Walkthrough:** The preferences file is user-editable by design, so reads are defensive: `_coerce()` drops anything that is not the expected shape instead of letting a stray string turn membership tests into substring matching. Mutations take `_WRITE_LOCK`, re-read inside the lock, and replace the file atomically through a unique temp file. Predicate helpers serve from a cache keyed on the file's `(path, mtime_ns, size)` stamp rather than re-parsing JSON for every model in a list response.
 
 ```mermaid
@@ -107,7 +107,7 @@ flowchart LR
 
 ## Windows Runtime and CLI Apps
 
-* **Linked Subsystem:** `[SUBSYSTEM: Windows Runtime and CLI Apps]`
+* **Linked Subsystem:** `Windows Runtime and CLI Apps`
 * **Plain-English Walkthrough:** `_launch_detached` spawns a worker with `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`, using a `getattr` fallback for stripped Python builds. CLI apps install into one environment per app. `interpreter_path` and `bin_dir` share `_env_bin_dir`, and Windows Node packages probe the npm prefix root for `.cmd` and `.bat` shims.
 
 ```mermaid

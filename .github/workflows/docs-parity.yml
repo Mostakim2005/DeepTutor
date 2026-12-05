@@ -25,4 +25,4 @@ jobs:
           python-version: "3.12"
 
       - name: Run documentation parity check
-        run: python scripts/check_docs_parity.py
+        run: python scripts/validate-repo.py

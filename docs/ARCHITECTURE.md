@@ -1,6 +1,6 @@
 # System Architecture & Visual Flows (`ARCHITECTURE.md`)
 
-> **1-Line Summary:** Single living visual map of how DeepTutor works, why each layer exists, canonical implementation anchors, color-coded subsystem flows, and safe extension recipes. *(Build and test commands live in root `AGENTS.md`; deep dives live in `docs/modules/`.)*
+> Single living visual map of how DeepTutor works, why each layer exists, canonical implementation anchors, color-coded subsystem flows, and safe extension recipes. *(Build and test commands live in root `AGENTS.md`; deep dives live in `docs/modules/`.)*
 
 ## 1. High-Level Visual System Map
 
@@ -55,9 +55,8 @@ The invariant: entry points never instantiate an orchestrator directly. Persiste
 
 ## 3. Core Subsystems & Visual Feature Flows
 
-### [SUBSYSTEM: Durable Turn Execution] | Aliases: turn service, replay, reconnect, session recovery, stream bus
-> **1-Line Summary:** A turn is admitted once, executed once, persisted as events, and replayed to any adapter that attaches later.
-* **Links:** `[FLOW: Turn Submission and Replay]`, `[FEATURE: Agent-Native Turn Pipeline]`, `[TRAP: Treating .env as Application Configuration]`
+### Durable Turn Execution
+A turn is admitted once, executed once, persisted as events, and replayed to any adapter that attaches later.
 * **Plain-English Walkthrough:** A surface submits a request; the service records it before execution, the engine routes it to one capability, and every event is stored as it streams. A reconnecting client asks for the same turn and gets stored events instead of a second model call.
 
 ```mermaid
@@ -91,27 +90,24 @@ flowchart LR
   * `deeptutor/runtime/stream_bus.py :: StreamBus`
   * `deeptutor/core/context.py :: UnifiedContext`
 
-### [SUBSYSTEM: Capability and Tool Composition] | Aliases: tools vs capabilities, plugin model, mount flags, registry
-> **1-Line Summary:** A tool is one function the model may call; a capability owns the whole turn and decides which tools are mounted.
-* **Links:** `[FLOW: Capability Turn Execution]`, `[FLOW: Tool Authorization and Mounting]`, `[FEATURE: Tool Registry & Context Gating]`
+### Capability and Tool Composition
+A tool is one function the model may call; a capability owns the whole turn and decides which tools are mounted.
 * **Code Anchors:**
   * `deeptutor/runtime/registry/capability_registry.py :: get_capability_registry`
   * `deeptutor/agents/_shared/tool_composition.py :: ToolMountFlags`
   * `deeptutor/agents/_shared/capability_result.py :: emit_capability_result`
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
-### [SUBSYSTEM: Subagent Connectors] | Aliases: Command Code, OpenCode, Antigravity, DeepSeek Harness, ACP, handoff
-> **1-Line Summary:** External coding agents are adapted behind one backend interface, with per-connection model and reasoning-effort settings.
-* **Links:** `[FLOW: Subagent Consultation]`, `[FEATURE: Subagent Backends]`, `[TRAP: Passing Unsupported Reasoning Effort to a Subagent]`
+### Subagent Connectors
+External coding agents are adapted behind one backend interface, with per-connection model and reasoning-effort settings.
 * **Code Anchors:**
   * `deeptutor/services/subagent/registry.py :: _BACKENDS`
   * `deeptutor/services/subagent/command_code.py :: CommandCodeBackend`
   * `deeptutor/capabilities/subagent/binding.py :: connection_for_turn`
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
-### [SUBSYSTEM: Browser Export Pipeline] | Aliases: docx, xlsx, pdf, html, markdown, export modal, anki csv
-> **1-Line Summary:** The export modal gathers scope and element choices; the adapter normalizes messages and tables once; pure browser builders assemble downloadable files without a server.
-* **Links:** `[FLOW: Conversation Export]`, `[FLOW: Export Presets and Anki Cards]`, `[FEATURE: Multi-Format Export Engine]`, `[TRAP: Duplicate Table Rendering in Export Builders]`
+### Browser Export Pipeline
+The export modal gathers scope and element choices; the adapter normalizes messages and tables once; pure browser builders assemble downloadable files without a server.
 * **Plain-English Walkthrough:** `ExportChatModal` collects message range, role filters, and element toggles. `normalizeMessages` extracts tables once and hands builders table-free prose plus a structured `tables` array, so no builder re-parses the message body. DOCX uses `docx`, PDF uses `pdf-lib` with a print fallback, and XLSX remains a small OOXML zip.
 
 ```mermaid
@@ -143,18 +139,16 @@ flowchart LR
   * `web/lib/export/pdf-builder.ts :: buildPdfBlob`
 * **Full Detail:** [export-engine.md](modules/export-engine.md)
 
-### [SUBSYSTEM: Windows Runtime and CLI Apps] | Aliases: detached launcher, CREATE_NO_WINDOW, venv, uv, npm shims
-> **1-Line Summary:** Windows needs explicit creation flags and platform-specific executable directories; both are centralized so install and launch cannot disagree.
-* **Links:** `[FLOW: Windows Launch and CLI App Install]`, `[FEATURE: Windows Detached Launcher]`, `[FEATURE: CLI Apps Runtime]`, `[TRAP: Assuming CREATE_NO_WINDOW Exists]`
+### Windows Runtime and CLI Apps
+Windows needs explicit creation flags and platform-specific executable directories; both are centralized so install and launch cannot disagree.
 * **Code Anchors:**
   * `deeptutor/runtime/launcher.py :: _launch_detached`
   * `deeptutor/services/cli_apps/installer.py :: _steps`
   * `deeptutor/services/cli_apps/paths.py :: _env_bin_dir`
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
-### [SUBSYSTEM: Pentagram and RAG Manager Bridge] | Aliases: pentagram, rag_manager, combined obsidian, anki proxy, cliproxyapi, paradee, fork-hook, extensions, fsrs
-> **1-Line Summary:** Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` and `apps/desktop/src/pentagram-uri.mjs` behind minimal `# [FORK-HOOK: pentagram]` seams; all four Pentagram phases (loopback/auth/registry, RAG Manager KB + live Obsidian + loopback MCP, CLIProxyAPI/CLI/doctor/URI, and FSRS + AnkiConnect proxy) are live.
-* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`, `[DECISION: Fork-Isolated Extensions With Minimal Hook Seams]`, `[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`
+### Pentagram and RAG Manager Bridge
+Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` and `apps/desktop/src/pentagram-uri.mjs` behind minimal `# [FORK-HOOK: pentagram]` seams; all four Pentagram phases (loopback/auth/registry, RAG Manager KB + live Obsidian + loopback MCP, CLIProxyAPI/CLI/doctor/URI, and FSRS + AnkiConnect proxy) are live.
 * **Code Anchors:**
   * `deeptutor/extensions/pentagram/network.py :: resolve_bind_host`
   * `deeptutor/extensions/pentagram/registry.py :: load_ecosystem_registry`
@@ -172,67 +166,59 @@ flowchart LR
   * `deeptutor/api/run_server.py :: uvicorn.run`
 * **Full Detail:** [pentagram-audit-and-upgrades.md](modules/pentagram-audit-and-upgrades.md)
 
-### [FLOW: Turn Submission and Replay] | Aliases: submit turn, reconnect, replay, session recovery
-> **1-Line Summary:** A submitted turn is admitted once, persisted as events, and replayed to a reconnecting client without a second model call.
-* **Links:** `[FEATURE: Agent-Native Turn Pipeline]`, `[SUBSYSTEM: Durable Turn Execution]`
+### Turn Submission and Replay
+A submitted turn is admitted once, persisted as events, and replayed to a reconnecting client without a second model call.
 * **Plain-English Walkthrough:** The surface submits, the application service records, the engine executes, and the stream bus persists every event for replay.
 * **Code Anchors:**
   * `deeptutor/app/service.py :: TurnApplicationService`
   * `deeptutor/runtime/stream_bus.py :: StreamBus`
 
-### [FLOW: Capability Turn Execution] | Aliases: capability pipeline, stage progress, result envelope
-> **1-Line Summary:** One capability owns the turn, runs its stages, and closes through the shared result envelope with cost data.
-* **Links:** `[FEATURE: Capability Suite]`, `[SUBSYSTEM: Capability and Tool Composition]`
+### Capability Turn Execution
+One capability owns the turn, runs its stages, and closes through the shared result envelope with cost data.
 * **Plain-English Walkthrough:** The orchestrator selects a capability from the normalized context; the capability emits stage events and returns one envelope.
 * **Code Anchors:**
   * `deeptutor/runtime/orchestrator.py :: ChatOrchestrator`
   * `deeptutor/runtime/registry/capability_registry.py :: get_capability_registry`
 
-### [FLOW: Tool Authorization and Mounting] | Aliases: tool toggle, context gate, mount flags, sensitive tool
-> **1-Line Summary:** User toggles plus capability requirements produce the authorized tool set; an ungranted tool never reaches the model.
-* **Links:** `[FEATURE: Tool Registry & Context Gating]`, `[SUBSYSTEM: Capability and Tool Composition]`
+### Tool Authorization and Mounting
+User toggles plus capability requirements produce the authorized tool set; an ungranted tool never reaches the model.
 * **Plain-English Walkthrough:** The composition layer intersects the user's toggles with context gates and capability requirements, then mounts only the resulting tools.
 * **Code Anchors:**
   * `deeptutor/agents/_shared/tool_composition.py :: ToolMountFlags`
   * `deeptutor/tools/builtin/__init__.py :: USER_TOGGLEABLE_TOOL_NAMES`
 
-### [FLOW: Model Catalog and Preferences] | Aliases: model picker, pin, hide, custom catalog, effort fallback, configure-ai
-> **1-Line Summary:** The composer reads a merged, user-overridable model catalog and writes pin/hide/effort preferences through locked, human-editable JSON.
-* **Links:** `[FEATURE: Model Preferences, Pinning & Hiding]`, `[FEATURE: Subagent Model Catalog & Composer Badges]`, `[DECISION: Human-Editable JSON for Model Preferences]`
+### Model Catalog and Preferences
+The composer reads a merged, user-overridable model catalog and writes pin/hide/effort preferences through locked, human-editable JSON.
 * **Plain-English Walkthrough:** Catalog discovery merges built-in models with user overrides; preferences are cached by file stamp and mutated under a lock.
 * **Code Anchors:**
   * `deeptutor/services/subagent/custom_catalog.py :: load_custom_catalogs`
   * `deeptutor/services/subagent/model_preferences.py :: load_model_preferences`
   * `web/components/chat/home/ModelSelector.tsx :: ModelOptionRow`
 
-### [FLOW: Subagent Consultation] | Aliases: handoff, external coding agent, transcript stream, effort override
-> **1-Line Summary:** A composer choice resolves to one backend and one model/effort pair, then streams a transcript back into the chat.
-* **Links:** `[FEATURE: Subagent Backends]`, `[SUBSYSTEM: Subagent Connectors]`
+### Subagent Consultation
+A composer choice resolves to one backend and one model/effort pair, then streams a transcript back into the chat.
 * **Plain-English Walkthrough:** Binding resolves the backend and normalizes effort before any process starts; failures are surfaced, not hidden.
 * **Code Anchors:**
   * `deeptutor/capabilities/subagent/binding.py :: connection_for_turn`
   * `deeptutor/services/subagent/registry.py :: get_backend`
 
-### [FLOW: Windows Launch and CLI App Install] | Aliases: start server, detached worker, uv install, venv install, npm prefix
-> **1-Line Summary:** Launch and install share platform path helpers so the interpreter used for installation is the one used at runtime.
-* **Links:** `[FEATURE: Windows Detached Launcher]`, `[FEATURE: CLI Apps Runtime]`, `[SUBSYSTEM: Windows Runtime and CLI Apps]`
+### Windows Launch and CLI App Install
+Launch and install share platform path helpers so the interpreter used for installation is the one used at runtime.
 * **Plain-English Walkthrough:** The launcher uses explicit creation flags; the installer resolves one environment and one executable path per app.
 * **Code Anchors:**
   * `deeptutor/runtime/launcher.py :: _launch_detached`
   * `deeptutor/services/cli_apps/installer.py :: _steps`
   * `deeptutor/services/cli_apps/paths.py :: interpreter_path`
 
-### [FLOW: Workspace and Skill Loading] | Aliases: workspace switcher, scoped skills, personas, Zettelkasten
-> **1-Line Summary:** A workspace scopes resources, skills, and knowledge while sharing settings and subagents with the other workspace.
-* **Links:** `[FEATURE: Dual Learning Workspaces]`, `[FEATURE: Learning Skills & Personas]`
+### Workspace and Skill Loading
+A workspace scopes resources, skills, and knowledge while sharing settings and subagents with the other workspace.
 * **Plain-English Walkthrough:** The workspace catalog resolves the active workspace; resource validation narrows skills and knowledge to that workspace for the turn.
 * **Code Anchors:**
   * `deeptutor/services/workspace/catalog.py :: WorkspaceCatalogMixin`
   * `deeptutor/services/workspace/resources.py :: WorkspaceResources`
 
-### [FLOW: Local TTS Playback] | Aliases: Paradee TTS, voice picker, silent auto-start, port 8855
-> **1-Line Summary:** Choosing a Paradee voice lazily starts the local speech service and falls back cleanly when it is unavailable.
-* **Links:** `[FEATURE: Local Paradee TTS Integration]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`
+### Local TTS Playback
+Choosing a Paradee voice lazily starts the local speech service and falls back cleanly when it is unavailable.
 * **Plain-English Walkthrough:** The adapter checks the port, starts the service only when needed, and speaks through the OpenAI-compatible `/v1/audio/speech` endpoint.
 * **Code Anchors:**
   * `deeptutor/services/voice/adapters/paradee.py :: ParadeeTTSAdapter`

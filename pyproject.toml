@@ -229,6 +229,8 @@ exclude = [
     "out",
     "venv",
     "__pycache__",
+    "scripts/validate-repo.py",
+    "scripts/report-ci-failure.py",
 ]
 
 # Allow autofix for all enabled rules

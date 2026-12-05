@@ -1,71 +1,82 @@
 # Project Operating Instructions (`AGENTS.md`)
 
-> **Notice:** This project inherits user profile, confirmation gates, OS-default vs. Shared Libraries/Ecosystem Registry rules, GitHub-first CI/CD defaults, Top-Secret Local-Only rules, closed-loop `AUDITS.md`/`UIUX.md` and `Downloads\` report routing, pre-commit doc sync, and visual/doc standards from master `AGENTS.md`. Do not duplicate those rules here.
+> Inherits universal operating rules, tool routing, security boundaries, and delivery workflow from global `AGENTS.md`. Do not duplicate those rules here.
 
-## 1. Repository Classification & Tech Stack
+## 1. Run & Recover
+- **Python syntax & tests:** `.venv/Scripts/python.exe -m compileall -q deeptutor deeptutor_cli` and `.venv/Scripts/python.exe -m pytest -q`
+- **Fast frontend gate:** `cd web && npm run check:fast`
+- **Repo hygiene & doc parity:** `python scripts/validate-repo.py` and `python scripts/check_workspace_hygiene.py`.
 
-* **Project Name:** DeepTutor
-* **Project Identity:** A long-lived personal fork (`v1.7.4`) of `HKUDS/DeepTutor`: an agent-native tutoring app where CLI, WebSocket, and SDK requests share one durable turn service. The fork adds a browser export engine, extra subagent backends, model pinning/hiding, a local TTS provider, and Windows launcher/CLI-app fixes.
-* **Verification Mode:** `[GitHub-First (Remote Configured)]`
-* **Runtime / Language:** Python 3.11–3.14 (`pyproject.toml`; the local `.venv` is 3.12) with Typer and FastAPI; Node.js 22 LTS with Next.js 16, React 19, and TypeScript 5.
-* **Framework / Host:** FastAPI + uvicorn + WebSocket backend; Next.js App Router frontend; Electron 45 desktop shell in `apps/desktop/`.
-* **Target OS / Build Output:** Windows x64 primary; portable Electron package produced from `apps/desktop/`.
-* **Shared Libraries & Local Ports:** DeepTutor API `:8001`, Web `:3782`, RAG Manager `:27130`, Obsidian Agent Manager `:27125`, AnkiConnect `:8765`, CLIProxyAPI `:8317`, Ollama `:11434`, Paradee TTS `:8855`. Optional peers are discovered from `%USERPROFILE%\.local\share\ecosystem-registry.json`; do not add hardcoded user paths.
+## 2. Repository Identity & Stack
+- **Project Name:** DeepTutor *(long-lived personal fork `v1.7.4` of `HKUDS/DeepTutor` — Apache-2.0 preserved; `origin` -> `Mostakim2005/DeepTutor`, pull-only `upstream` -> `HKUDS/DeepTutor`; never push to `upstream`)*
+- **Verification Mode:** `GitHub-First (Remote Configured)`
+- **Runtime / Stack:** Python 3.11–3.14 (`pyproject.toml`, local `.venv` 3.12), Typer + FastAPI + uvicorn + WebSocket; Node.js 22 LTS + Next.js 16 + React 19 + TypeScript 5 + Electron 45 (`apps/desktop/`).
+- **Target OS / Output:** Windows x64 primary (`apps/desktop/` portable package).
+- **Shared Libraries & Local Ports:** API `:8001`, Web `:3782`, RAG Manager `:27130`, Obsidian Agent Manager `:27125`, AnkiConnect `:8765`, CLIProxyAPI `:8317`, Ollama `:11434`, Paradee TTS `:8855`. Discover peers from `%USERPROFILE%\.local\share\ecosystem-registry.json`.
 
-### Remotes, Branching & Licensing
+## 3. Verification & Build Commands
+*(Mirrored in `.github/workflows/tests.yml`, `docs-parity.yml`, `repository-hygiene.yml`, and `ci.yml`.)*
+- **Python lint & format:** `ruff check .` and `ruff format --check .`
+- **Python tests:** `.venv/Scripts/python.exe -m pytest -q`
+- **Frontend install & checks:** `cd web && npm ci --legacy-peer-deps`, `npm run typecheck`, `npm run test:unit`, `npm run test:node`, `npm run lint`, `npm run contracts:check`, `npm run architecture:check`, `npm run i18n:check`, `npm run check`
+- **Structure & hygiene:** `python scripts/validate-repo.py` and `python scripts/check_workspace_hygiene.py`.
 
-* **`origin`:** `https://github.com/Mostakim2005/DeepTutor` — push here.
-* **`upstream`:** `https://github.com/HKUDS/DeepTutor` — pull-only; **never** push to it.
-* **Upstream sync:** merge official release tags on `sync/vX.Y.Z`, verify, and fast-forward `main` only after explicit approval. Never pull `upstream/dev` unless instructed.
-* **Licensing exception:** `LICENSE` stays **Apache-2.0** because a fork cannot relicense upstream Apache-2.0 code. Preserve upstream credits in `THIRD_PARTY_NOTICES.md` and `CITATION.cff`.
+## 4. Repository Layout & Fork Code Separation
+- `deeptutor/`, `deeptutor_cli/` — Python backend & Typer CLI; `web/` — Next.js frontend; `apps/desktop/` — Electron shell; `packages/chat-engine/` — chat engine; `scripts/` — `configure_ai.py`, `validate-repo.py`, `report-ci-failure.py`; `docs/` — Plain Markdown suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/`); `docs-for-dev/` — upstream-owned handbook (never add fork notes there); `downloads/` — gitignored reference clones; `preview/` — temporary HTML previews only.
+- **Four-Way Code Separation:** Zone 1 (Upstream DeepTutor Core via minimal `# [FORK-HOOK: ...]` seams), Zone 2 (Fork-native `pentagram/`, `export/`, custom subagents, Paradee TTS), Zone 3 (`_upstream/open_notebook/`, `_upstream/learnharness/` tracked via `UPSTREAM_PROVENANCE.json` — keep Zone 3 pure), Zone 4 (Custom adapters/SQLite/UI glue importing Zone 4 -> Zone 3 only).
 
-## 2. Verification & Build Commands (Mirrored in CI)
+## 5. Critical Trap Warnings
+*(Full rationale and code anchors live in `docs/DECISIONS_AND_TRAPS.md`.)*
+- **Taking Upstream Wholesale:** Never overwrite custom export, subagent, or model-preference subsystems during upstream merges.
+- **Windows npm Shims Live at Prefix Root:** Never collapse Windows Node resolution to `<prefix>/bin`; `.cmd`/`.bat` shims sit at prefix root.
+- **Duplicate Interpreter Path Math:** Keep `interpreter_path()` and `bin_dir()` sharing `_env_bin_dir()`.
+- **Never Treat `.env` as App Config:** Runtime settings live in `data/user/settings/`.
+- **Idempotent LaTeX Normalizer & Line Anchors:** Never re-wrap already-math-blocked LaTeX; use `path :: symbolName` instead of line numbers.
+- **Keep `CREATE_NO_WINDOW` Fallback & Loopback Isolation:** Preserve `getattr(subprocess, "CREATE_NO_WINDOW", ...)` and never fetch `:8765` from browser or bind `0.0.0.0`.
+- **Duplicate Table Rendering & Effort Fallback:** Extract tables once in adapter; resolve subagent effort through shared fallback ladder.
+- **Zone 3 `_upstream/` Purity:** Never add DeepTutor-specific glue inside `_upstream/`; keep adapters in Zone 4.
 
-* **Python syntax:** `.venv/Scripts/python.exe -m compileall -q deeptutor deeptutor_cli` (Windows) or `python3 -m compileall -q deeptutor deeptutor_cli` (Linux/macOS)
-* **Python tests:** `.venv/Scripts/python.exe -m pytest -q` (requires the `dev` extras)
-* **Python lint / format:** `ruff check .` and `ruff format --check .`
-* **Frontend install:** `cd web && npm ci --legacy-peer-deps`
-* **Frontend type check:** `cd web && npm run typecheck`
-* **Frontend unit tests:** `cd web && npm run test:unit`
-* **Frontend node tests:** `cd web && npm run test:node`
-* **Frontend lint:** `cd web && npm run lint`
-* **Contracts / architecture / i18n:** `cd web && npm run contracts:check`, `npm run architecture:check`, `npm run i18n:check`
-* **Fast frontend gate:** `cd web && npm run check:fast`
-* **Full frontend gate:** `cd web && npm run check` (adds build + route budgets; used by `.github/workflows/tests.yml`)
-* **Repository hygiene:** `python scripts/check_workspace_hygiene.py` (CI) and `python scripts/check_repo_hygiene.py`
-* **Documentation parity:** `python scripts/check_docs_parity.py` (Stage 9 mirror; runs in `.github/workflows/docs-parity.yml`)
+<!-- gitnexus:start -->
+# GitNexus — Code Intelligence
 
-## 3. Repository Directory Structure & Conventions
+This project is indexed by GitNexus as **DeepTutor** (87368 symbols, 211276 relationships, 1237 execution flows).
 
-* `.github/workflows/` — Upstream CI (`tests.yml`, `modules.yml`, `repository-hygiene.yml`, release workflows) plus the fork-added `docs-parity.yml`.
-* `deeptutor/` — Python backend: turn engine, capabilities, runtime launcher, subagent backends, knowledge/RAG, voice adapters, and CLI-app manager.
-* `deeptutor_cli/` — Typer CLI entry points.
-* `web/` — Next.js 16 / React 19 frontend, locales (`web/locales/`), browser export engine (`web/lib/export/`, `web/features/export/`), and Vitest/Playwright suites (`web/tests/`).
-* `apps/desktop/` — Electron shell, packaged runtime verification, and desktop release tests.
-* `packages/chat-engine/` — Experimental TypeScript chat engine with its own boundary checks.
-* `scripts/` — Configuration wizard (`configure_ai.py`), hygiene checks, and the documentation parity checker.
-* `docs/` — Search-first Markdown suite: `PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, and deep dives under `docs/modules/`.
-* `docs-for-dev/` — **Upstream-owned** developer handbook. Do not add fork notes here; upstream merges own this tree.
-* `preview/` — On-demand temporary HTML visual previews only (create when requested; never permanent documentation).
-* `downloads/` — Gitignored local reference clones (`downloads/learnharness/`, `downloads/open-notebook/`) used for diffing and pulling updates into Zone 3.
+> Index stale? Run `node .gitnexus/run.cjs analyze --index-only` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? Bootstrap with `npx`, `bunx`, or `pnpm dlx` — e.g. `bunx gitnexus@latest analyze` (npm 11 npx crash; #1939).
 
-### Four-Way Code Separation (Upstream Pull Safety)
+## Always Do
 
-* **Zone 1 (Upstream DeepTutor Core):** Original `HKUDS/DeepTutor` files; touch only via minimal `# [FORK-HOOK: <feature>]` seams.
-* **Zone 2 (DeepTutor Fork Customizations):** Fork-native features (`deeptutor/extensions/pentagram/`, `web/lib/export/`, `web/features/export/`, custom subagents, model preferences, Paradee TTS).
-* **Zone 3 (Direct-Reuse Upstream Cores):** Strictly separated verbatim/minimal-port code from external repos — `deeptutor/extensions/_upstream/open_notebook/` + `web/features/_upstream/open-notebook/` (Zone 3a) and `deeptutor/extensions/_upstream/learnharness/` + `web/features/_upstream/learnharness/` (Zone 3b), each tracked by `UPSTREAM_PROVENANCE.json`.
-* **Zone 4 (Custom Glue on Top of Zone 3):** DeepTutor adapters, SQLite stores, Pentagram/Obsidian/RAG/FSRS/Paradee bridges, and UI wrappers (`deeptutor/extensions/transformations/`, `youtube_queue/`, `diagnostic_dag/`; `web/features/notebook-sources/`, `diagnostic-dag/`). Imports flow **Zone 4 → Zone 3** only.
+- **MUST run impact before editing.** Use `impact({target: "symbolName", direction: "upstream"})` or `node .gitnexus/run.cjs impact "symbolName" --direction upstream --repo .`; report callers, processes, and risk. Never substitute grep for graph analysis.
+- **MUST analyze graph changes before committing.** Use `detect_changes({scope: "all"})` (MCP) or `node .gitnexus/run.cjs detect-changes --scope all --repo .` (CLI fallback). `partial: true` or `truncated: true` is not a clean check — a zero means unseen, not unaffected; re-run it. For regression review: `detect_changes({scope: "compare", base_ref: "main"})` or `node .gitnexus/run.cjs detect-changes --scope compare --base-ref "main" --repo .`.
+- MUST warn on HIGH/CRITICAL `risk` pre-edit; never use `riskSharedAxes` to waive a HIGH/CRITICAL `risk` warning. Compare File/symbol: MCP File omits axes; Graph-RAG expands File.
+- **MUST treat `risk: UNKNOWN` as unresolved, not as low.** An empty caller set is not evidence the symbol is unused — it can also mean the callers are not resolvable by the index (plain-object property access, dynamic dispatch, cross-language calls). `impact` pairs `UNKNOWN` with a `riskNote` saying so. Confirm with a text search before treating the symbol as safe to change or delete; do not proceed on the strength of a zero.
+- **MUST use `query({search_query: "concept"})` for concepts/flows, `context({name: "symbolName"})` for a named symbol, or `impact` for blast radius, on read-only callers, dependencies, imports, or execution flow.** Graph first; text search only for empty/`UNKNOWN`/literals.
+- For security review, `explain({target: "fileOrSymbol"})` lists taint findings (source→sink flows; needs `analyze --pdg`).
 
-## 4. Critical Trap Pointers (1-Line Warnings Only)
+## Never Do
 
-* **`[TRAP: Taking Upstream Wholesale in Custom Subsystems]`:** Never accept upstream wholesale in export, subagent, or model-preference code — see `docs/DECISIONS_AND_TRAPS.md`.
-* **`[TRAP: Windows npm Shims Live at the Prefix Root]`:** Never collapse Windows Node resolution to `<prefix>/bin` — `.cmd`/`.bat` shims live at the prefix root.
-* **`[TRAP: Duplicate Interpreter Path Math]`:** Never inline venv interpreter math; `interpreter_path()` and `bin_dir()` share `_env_bin_dir()`.
-* **`[TRAP: Treating .env as Application Configuration]`:** Never add `.env` loading; runtime settings live in `data/user/settings/`.
-* **`[TRAP: Re-Wrapping Already-Normalized LaTeX]`:** Never wrap an environment already inside a math block; the normalizer must stay idempotent.
-* **`[TRAP: Assuming CREATE_NO_WINDOW Exists]`:** Keep the `getattr(subprocess, "CREATE_NO_WINDOW", ...)` fallback in the launcher.
-* **`[TRAP: Line Numbers as Documentation Anchors]`:** Never cite line numbers; use `path/to/file.ext :: symbolName`.
-* **`[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`:** Never fetch `:8765` from the browser, default new listeners to `0.0.0.0`, or hardcode personal paths.
-* **`[TRAP: Duplicate Table Rendering in Export Builders]`:** Never re-parse table markdown inside a builder; the adapter extracts tables once.
-* **`[TRAP: Passing Unsupported Reasoning Effort to a Subagent]`:** Always resolve effort through the shared fallback ladder before invoking a CLI harness.
-* **Zone 3 `_upstream/` Purity:** Never edit Zone 3 (`_upstream/open_notebook/` or `_upstream/learnharness/`) with DeepTutor-specific glue; put all adapters and bridges in Zone 4 so external upstreams remain cleanly pullable.
+- NEVER edit a function, class, or method before MCP/CLI impact analysis.
+- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis, and never read `UNKNOWN` as an all-clear — it means the walk could not answer, which is the one verdict that requires confirming by other means.
+- NEVER rename symbols with find-and-replace — use `rename` which understands the call graph.
+- NEVER commit before MCP/CLI graph change analysis.
+
+## Resources
+
+| Resource | Use for |
+| --- | --- |
+| `gitnexus://repo/DeepTutor/context` | Codebase overview, check index freshness |
+| `gitnexus://repo/DeepTutor/clusters` | All functional areas |
+| `gitnexus://repo/DeepTutor/processes` | All execution flows |
+| `gitnexus://repo/DeepTutor/process/{name}` | Step-by-step execution trace |
+
+## CLI
+
+| Task | Read this skill file |
+| --- | --- |
+| Understand architecture / "How does X work?" | `.claude/skills/gitnexus-exploring/SKILL.md` |
+| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus-impact-analysis/SKILL.md` |
+| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus-debugging/SKILL.md` |
+| Rename / extract / split / refactor | `.claude/skills/gitnexus-refactoring/SKILL.md` |
+| Tools, resources, schema reference | `.claude/skills/gitnexus-guide/SKILL.md` |
+| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus-cli/SKILL.md` |
+
+<!-- gitnexus:end -->

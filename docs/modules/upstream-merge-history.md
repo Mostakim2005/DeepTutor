@@ -1,10 +1,9 @@
 # Upstream Merge History (`upstream-merge-history.md`)
 
-> **1-Line Summary:** How each official release was merged into the fork, which collisions were resolved on which side, and why the local Windows, locale, and desktop-signing behavior survived.
+> How each official release was merged into the fork, which collisions were resolved on which side, and why the local Windows, locale, and desktop-signing behavior survived.
 
-### [FLOW: Upstream Release Intake] | Aliases: sync branch, merge upstream, release tag, collision review, fast-forward
-> **1-Line Summary:** Fetch the official tag, merge it on a disposable `sync/vX.Y.Z` branch, resolve collisions in favour of local behavior, verify every gate, then fast-forward `main` only after approval.
-* **Links:** `[FEATURE: Upstream Sync Without Regression]`, `[DECISION: Fork-and-Merge Instead of Rebase]`, `[TRAP: Taking Upstream Wholesale in Custom Subsystems]`
+### Upstream Release Intake
+Fetch the official tag, merge it on a disposable `sync/vX.Y.Z` branch, resolve collisions in favour of local behavior, verify every gate, then fast-forward `main` only after approval.
 * **Plain-English Walkthrough:** The official tag is merged once on a branch that is never pushed to `upstream`. Collisions are reviewed file by file; additive collisions keep both sides, and genuine product choices go back to the human. The branch is verified before it touches `main`.
 
 ```mermaid
@@ -43,10 +42,9 @@ flowchart LR
 | Wave 2 | Unified settings, model catalog overrides, plug-and-play harnesses, local TTS | Complete: `Bravo 1`, `Bravo 4`, `Bravo 5`, `Delta 1` (omniroute intentionally skipped), `Charlie 1` |
 | Wave 3 | Export decomposition, presets, Anki CSV, OSS document migrations | Complete: `SUN-03`, `L-01`, `L-03`, `OSS-01` (`docx`), `OSS-02` (`pdf-lib` + fontkit) |
 
-### [DECISION: v1.7.2 Merge Kept Both Sides] | Aliases: merge record, launcher conflict, installer conflict, paths conflict, compatibility repairs
-> **1-Line Summary:** The v1.7.2 merge preserved local Windows behavior and adopted upstream's shared helpers; five custom UI patterns were adapted to the release gates without changing user-visible behavior.
-* **Links:** `[FLOW: Upstream Release Intake]`, `[FEATURE: Upstream Sync Without Regression]`, `[DECISION: One Interpreter Path for CLI App Installs]`
-* **Decision Maker:** `[DECIDED BY: AGENT - Approved by Human]`
+### v1.7.2 Merge Kept Both Sides
+The v1.7.2 merge preserved local Windows behavior and adopted upstream's shared helpers; five custom UI patterns were adapted to the release gates without changing user-visible behavior.
+* **Decision Maker:** Agent - Approved By Human
 * **Intake Shape:** 19 local commits were present at the time of this merge; the count is historical, not current.
 * **Collisions and Resolutions:**
 
@@ -73,10 +71,9 @@ flowchart LR
   * `web/shared/api/client.ts :: requestVoid`
   * `web/shared/ui/Tooltip.tsx :: Tooltip`
 
-### [DECISION: v1.7.3 Merge Kept Both Sides] | Aliases: merge record, ACP backend, locale key merge, launcher interpreter, macOS exclusion, sync branch
-> **1-Line Summary:** The v1.7.3 intake collapsed 309 commits into four decisions and kept both sides everywhere the branches simply added different things; the only intentional loss is macOS framework-Python detection.
-* **Links:** `[FLOW: Upstream Release Intake]`, `[DECISION: v1.7.2 Merge Kept Both Sides]`, `[FEATURE: Subagent Backends]`
-* **Decision Maker:** `[DECIDED BY: HUMAN]`
+### v1.7.3 Merge Kept Both Sides
+The v1.7.3 intake collapsed 309 commits into four decisions and kept both sides everywhere the branches simply added different things; the only intentional loss is macOS framework-Python detection.
+* **Decision Maker:** Human
 * **Intake Shape:** Upstream shipped the entire gap as one tag. 198 non-merge commits changed 564 files; 173 of those commits touch nothing in the fork. Only 14 files collided (3 code, 11 locale), producing four decisions.
 * **Collisions and Resolutions:**
 
@@ -98,10 +95,9 @@ flowchart LR
   * `web/locales/hu/app.json`
   * `web/locales/it/app.json`
 
-### [DECISION: v1.7.4 Merge Kept Local Signing Key] | Aliases: v1.7.4, desktop security, key rotation, runtime-public.pem, signing key conflict
-> **1-Line Summary:** The v1.7.4 intake absorbed upstream's desktop signing hardening and Electron recovery logic while intentionally retaining the fork's local Ed25519 public key so self-compiled packages stay authentic.
-* **Links:** `[FLOW: Upstream Release Intake]`, `[FEATURE: Upstream Sync Without Regression]`, `[DECISION: v1.7.3 Merge Kept Both Sides]`
-* **Decision Maker:** `[DECIDED BY: HUMAN]`
+### v1.7.4 Merge Kept Local Signing Key
+The v1.7.4 intake absorbed upstream's desktop signing hardening and Electron recovery logic while intentionally retaining the fork's local Ed25519 public key so self-compiled packages stay authentic.
+* **Decision Maker:** Human
 * **Intake Shape:** 6 commits from `upstream/main` (`v1.7.4` / `341af371b`). Four transient exfiltration test commits net zero files; `d697b5af7` adds key rotation, recovery logic, and CI protection; `341af371b` bumps `__version__ = "1.7.4"`.
 * **Collisions and Resolutions:**
 

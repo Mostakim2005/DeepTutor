@@ -1,6 +1,6 @@
 # Fork Defect & Root-Cause History (`fork-defect-history.md`)
 
-> **1-Line Summary:** Root-cause records for defects fixed in this fork, kept so a future upstream sync does not reintroduce them; entries use file-plus-symbol anchors and never line numbers.
+> Root-cause records for defects fixed in this fork, kept so a future upstream sync does not reintroduce them; entries use file-plus-symbol anchors and never line numbers.
 
 This log was migrated out of upstream's `docs-for-dev/` tree so fork records stop colliding with upstream documentation on every release merge. It records fork-authored fixes; upstream defects are tracked upstream. Active do-not-touch rules live in `docs/DECISIONS_AND_TRAPS.md`.
 

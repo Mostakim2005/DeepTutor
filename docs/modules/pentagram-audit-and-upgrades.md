@@ -1,10 +1,9 @@
 # Pentagram & Shared Infra Blueprint (`pentagram-audit-and-upgrades.md`)
 
-> **1-Line Summary:** The authoritative Modules 11–15 plan connecting DeepTutor (`v1.7.4`) to `RAG Manager`, Obsidian Agent Manager, AnkiConnect, CLIProxyAPI, Ollama, cli-hub, and Paradee TTS across the five-app Pentagram. **Status: Phases 1–4 implemented under `deeptutor/extensions/pentagram/` and `apps/desktop/src/pentagram-uri.mjs`.**
+> The authoritative Modules 11–15 plan connecting DeepTutor (`v1.7.4`) to `RAG Manager`, Obsidian Agent Manager, AnkiConnect, CLIProxyAPI, Ollama, cli-hub, and Paradee TTS across the five-app Pentagram. **Status: Phases 1–4 implemented under `deeptutor/extensions/pentagram/` and `apps/desktop/src/pentagram-uri.mjs`.**
 
-### [FLOW: Pentagram Integration Roadmap] | Aliases: rag-manager, pentagram, combined obsidian, anki proxy, cliproxyapi, paradee, ecosystem-registry
-> **1-Line Summary:** Keep today's local knowledge and file-export paths as fallbacks while adding loopback `RAG Manager` retrieval (`:27130`), a live-plus-disk Obsidian seam (`:27125`), a FastAPI Anki proxy (`:8765`), and registry-driven infra discovery.
-* **Links:** `[WISHLIST: Pentagram & RAG Manager Integration]`, `[SUBSYSTEM: Pentagram and RAG Manager Bridge]`, `[FEATURE: Dual Learning Workspaces]`
+### Pentagram Integration Roadmap
+Keep today's local knowledge and file-export paths as fallbacks while adding loopback `RAG Manager` retrieval (`:27130`), a live-plus-disk Obsidian seam (`:27125`), a FastAPI Anki proxy (`:8765`), and registry-driven infra discovery.
 * **Plain-English Walkthrough:** DeepTutor keeps its current LightRAG and Obsidian tools working. The roadmap adds a retrievable `rag_manager` KB type, a live Obsidian transport with a disk fallback, a server-side Anki push, and a registry that supplies ports and tokens. Each phase is independently verifiable and leaves the standalone app functional when a peer is closed.
 * **Verified Current Baseline:** All four Pentagram phases are live under `deeptutor/extensions/pentagram/` and `apps/desktop/src/pentagram-uri.mjs`: loopback-first `127.0.0.1` binding, `ecosystem-registry.json` / `ecosystem-secrets.json` discovery, `PentagramBearerMiddleware`, portable Paradee discovery, `RagManagerPipeline` + `rag_manager` connected KB, live-first Obsidian `:27125` with disk fallback, loopback MCP injection, `CLIProxyAPI :8317` gateway preset, Ollama `127.0.0.1` runtime normalization, `cli-anything-*` discovery, `emit_cli_result` JSON/exit-code helpers, `deeptutor doctor` peer probes, `deeptutor://` desktop URI handling, FSRS spaced repetition with event replay, and the server-side FastAPI `/api/anki/*` proxy (`:8765`) with Practice Engine bank export.
 * **Code Anchors:**
@@ -41,10 +40,9 @@ flowchart LR
 
 ## Module 11 — Architectural Decisions & Structural Robustness
 
-### [DECISION: Loopback-First Binding & Pentagram Token Boundary] | Aliases: 0.0.0.0, 127.0.0.1, security_guard, auth.json
-> **1-Line Summary:** Default the backend, frontend, and sandbox runner to `127.0.0.1` and add optional Bearer verification from `ecosystem-secrets.json`, instead of binding every interface with auth disabled.
-* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`
-* **Decision Maker:** `[DECIDED BY: HUMAN]` *(Phase 1 implemented)*
+### Loopback First Binding & Pentagram Token Boundary
+Default the backend, frontend, and sandbox runner to `127.0.0.1` and add optional Bearer verification from `ecosystem-secrets.json`, instead of binding every interface with auth disabled.
+* **Decision Maker:** Human *(Phase 1 implemented)*
 * **Status & Evidence:** `deeptutor/extensions/pentagram/network.py :: resolve_bind_host` defaults `run_server.py`, `deeptutor_cli/main.py` (`serve`, with opt-in `--allow-lan`), and `deeptutor/runtime/launcher.py` to `127.0.0.1`; `deeptutor/services/sandbox/runner/server.py` defaults to `RUNNER_HOST` or `127.0.0.1`. `deeptutor/extensions/pentagram/auth.py :: install_pentagram_auth` validates `Authorization: Bearer` against `tokens.deepTutor` in `ecosystem-secrets.json` (scoped to `/api/pentagram/*` and `X-Pentagram-Client` by default, or full-API via `DEEPTUTOR_PENTAGRAM_AUTH=enforce`).
 * **Options Considered:**
   * **Rejected:** Keep `0.0.0.0` with auth disabled and rely on the local network being trusted. Any LAN device can reach unauthenticated APIs.
@@ -55,10 +53,9 @@ flowchart LR
   * `deeptutor/api/run_server.py :: uvicorn.run`
   * `deeptutor/runtime/launcher.py :: _launch_detached`
 
-### [DECISION: RAG Manager Connected KB & Combined Obsidian Transport] | Aliases: rag_manager kb, LightRagServerPipeline, ObsidianCapability
-> **1-Line Summary:** Model `RAG Manager` (`:27130`) after `LightRagServerPipeline` as a retrievable KB provider and give `ObsidianCapability` a live `:27125` plus disk fallback, so vault knowledge is searchable without duplicating files or vectors.
-* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`, `[WISHLIST: FSRS & CLI Automation Parity]`
-* **Decision Maker:** `[DECIDED BY: HUMAN]` *(Phase 2 implemented)*
+### RAG Manager Connected KB & Combined Obsidian Transport
+Model `RAG Manager` (`:27130`) after `LightRagServerPipeline` as a retrievable KB provider and give `ObsidianCapability` a live `:27125` plus disk fallback, so vault knowledge is searchable without duplicating files or vectors.
+* **Decision Maker:** Human *(Phase 2 implemented)*
 * **Status & Evidence:** `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES` now registers `RAG_MANAGER_KB_TYPE = "rag_manager"`, and `deeptutor/services/rag/factory.py` routes `rag-manager` to `deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`. `ObsidianSearchTool` and `ObsidianReadTool` try `deeptutor/extensions/pentagram/obsidian_live.py :: try_live_search` / `try_live_read` (`:27125`) first and fall back to local disk `vault.py`. `deeptutor/services/mcp/config.py :: load_mcp_config` merges registry-declared loopback MCP peers (`rag-manager`, `obsidian-agent-manager`) with in-memory Bearer headers.
 * **Options Considered:**
   * **Rejected:** Keep copying Obsidian notes and EPUBs into separate vector stores. Duplicates embeddings and lets each app drift.
@@ -70,10 +67,9 @@ flowchart LR
   * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
   * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`
 
-### [DECISION: Single Ollama Embedding Owner & Shared Infra Registry Discovery] | Aliases: embeddinggemma-2, cliproxyapi, paradee-tts, ecosystem-registry
-> **1-Line Summary:** Resolve local model, voice, and gateway endpoints from `ecosystem-registry.json`, register `CLIProxyAPI :8317` as a gateway, and keep multimodal `embeddinggemma-2:440m` execution centralized in `RAG Manager`.
-* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[WISHLIST: Pentagram & RAG Manager Integration]`
-* **Decision Maker:** `[DECIDED BY: HUMAN]` *(blueprint approved; implementation pending)*
+### Single Ollama Embedding Owner & Shared Infra Registry Discovery
+Resolve local model, voice, and gateway endpoints from `ecosystem-registry.json`, register `CLIProxyAPI :8317` as a gateway, and keep multimodal `embeddinggemma-2:440m` execution centralized in `RAG Manager`.
+* **Decision Maker:** Human *(blueprint approved; implementation pending)*
 * **Status & Evidence:** `deeptutor/services/embedding/adapters/ollama.py :: OllamaEmbeddingAdapter` rejects multimodal `request.contents`, and its default endpoint still uses `localhost` rather than `127.0.0.1`. `CLIProxyAPI` runs on `127.0.0.1:8317` but has no built-in preset. `deeptutor/services/voice/adapters/paradee.py :: _resolve_paradee_dir` still carries a personal-path fallback, and the local Paradee server configures permissive CORS.
 * **Options Considered:**
   * **Rejected:** Let DeepTutor and RAG Manager both load `embeddinggemma-2` concurrently. The local `OLLAMA_MAX_LOADED_MODELS=1` setting makes them thrash VRAM and model loads.
@@ -83,10 +79,9 @@ flowchart LR
   * `deeptutor/services/voice/adapters/paradee.py :: _resolve_paradee_dir`
   * `deeptutor/services/config/provider_runtime.py :: TTS_PROVIDERS`
 
-### [DECISION: Server-Side AnkiConnect Proxy Over Browser CORS Relaxation] | Aliases: AnkiConnect, 8765, CORS, QuizViewer, anki_export
-> **1-Line Summary:** Keep AnkiConnect restricted to `127.0.0.1:8765` and route flashcard pushes through FastAPI instead of widening AnkiConnect's browser-origin list.
-* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[FEATURE: Export Presets & Anki Cards]`, `[TRAP: Browser Direct Calls to AnkiConnect or 0.0.0.0 Binds]`
-* **Decision Maker:** `[DECIDED BY: HUMAN]` *(blueprint approved; implementation pending)*
+### Server Side AnkiConnect Proxy Over Browser CORS Relaxation
+Keep AnkiConnect restricted to `127.0.0.1:8765` and route flashcard pushes through FastAPI instead of widening AnkiConnect's browser-origin list.
+* **Decision Maker:** Human *(blueprint approved; implementation pending)*
 * **Status & Evidence:** AnkiConnect's live CORS list permits `http://localhost` and `app://obsidian.md`, not `http://127.0.0.1:3782`. DeepTutor currently generates only static files through `web/lib/export/anki-csv.ts :: quizQuestionsToAnkiCards` and `deeptutor/notes/anki_export.py :: render_anki_export`.
 * **Options Considered:**
   * **Rejected:** Add DeepTutor's web origin to AnkiConnect and call `:8765` directly from the browser. Widens a security-sensitive local API and still breaks when the port changes.
@@ -132,9 +127,8 @@ flowchart LR
 * **Phase 3 — CLI parity, infra presets, and URI handler *(implemented)*:** added the `cliproxyapi` (`:8317`) gateway preset in `provider_registry.py`, normalized Ollama's default embed endpoint to `127.0.0.1:11434`, added `cli-anything-*` / `cli-hub` discovery, `emit_cli_result()` JSON + exit-code helpers, non-destructive `deeptutor doctor` peer probes, and `deeptutor://` desktop URI dispatch via `apps/desktop/src/pentagram-uri.mjs`.
 * **Phase 4 — FSRS alignment and flashcard ripple *(implemented)*:** replaced SM-2 with `deeptutor/extensions/pentagram/fsrs_scheduler.py :: schedule_fsrs` (with `replay_review_events`); added `deeptutor/extensions/pentagram/anki_proxy.py :: mount_pentagram_anki_routes` (`GET /api/anki/status`, `POST /api/anki/push`, `POST /api/anki/practice-bank`) calling `127.0.0.1:8765` server-side with MathJax `\(...\)`, `xref_id`, `deeptutor://` backlinks, and offline TSV fallback. *(Note: `Obsidian Agent Manager/scripts/deeptutor_sync.py` pointer migration lives in the separate Obsidian Agent Manager repo.)*
 
-### [FLOW: Pentagram Phase Verification] | Aliases: phase gate, loopback check, doctor peers, export snapshots
-> **1-Line Summary:** Every phase must pass the local build, type, unit, i18n, export-snapshot, doctor, and loopback checks before the next phase starts.
-* **Links:** `[FLOW: Pentagram Integration Roadmap]`, `[FEATURE: Upstream Sync Without Regression]`
+### Pentagram Phase Verification
+Every phase must pass the local build, type, unit, i18n, export-snapshot, doctor, and loopback checks before the next phase starts.
 * **Plain-English Walkthrough:** The same gates used for upstream intake apply to each integration phase, plus a non-destructive peer check that never hard-fails when an optional desktop app is closed.
 * **Verification Commands:**
   1. `.venv/Scripts/python.exe -m compileall -q deeptutor deeptutor_cli`

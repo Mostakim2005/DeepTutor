@@ -1,15 +1,14 @@
 # Fork Audit History (`fork-audit-history.md`)
 
-> **1-Line Summary:** The complete ledger of the 2026-11-19 fork-scoped audit: 25 defects, 7 UI issues, parity/pruning items, OSS evaluations, lateral features, and the waivers that remain deliberate.
+> The complete ledger of the 2026-11-19 fork-scoped audit: 25 defects, 7 UI issues, parity/pruning items, OSS evaluations, lateral features, and the waivers that remain deliberate.
 
-### [DECISION: Fork Audit Remediation] | Aliases: audit, defect sweep, duplicate tables, CJK pdf, preference race, dead code, PAR, SUN
-> **1-Line Summary:** The fork-scoped audit found 25 defects and 7 UI issues in fork-authored code; the remediation addressed every actionable item, adopted the two high-impact document libraries, and left a small set of explicit waivers plus a documented deferred backlog.
-* **Links:** `[FEATURE: Multi-Format Export Engine]`, `[FEATURE: Subagent Backends]`, `[FEATURE: Model Preferences, Pinning & Hiding]`, `[TRAP: Duplicate Table Rendering in Export Builders]`
-* **Decision Maker:** `[DECIDED BY: AGENT - Approved by Human]`
+### Fork Audit Remediation
+The fork-scoped audit found 25 defects and 7 UI issues in fork-authored code; the remediation addressed every actionable item, adopted the two high-impact document libraries, and left a small set of explicit waivers plus a documented deferred backlog.
+* **Decision Maker:** Agent - Approved By Human
 * **Original User Intention:** Fix what the audit found, keep `main` untouched, and leave the documentation honest about what is fixed and what is not.
 * **Options Considered:**
   * **Rejected:** Mix the library migrations, the behavioural fixes, and the documentation rewrite into one unreviewable change.
-  * **Chosen:** Land behaviour fixes under deterministic export snapshots, migrate DOCX and PDF behind the `L-09` goldens, decompose the modal afterwards, and keep deferred items visible in `[WISHLIST: Deferred Audit Backlog]`.
+  * **Chosen:** Land behaviour fixes under deterministic export snapshots, migrate DOCX and PDF behind the `L-09` goldens, decompose the modal afterwards, and keep deferred items visible in `Deferred Audit Backlog`.
 
 ## Part 1 — Logic, Data & Concurrency
 
@@ -90,7 +89,7 @@
 | OSS-06 | `exceljs` for XLSX export | Rejected for export; retained for in-app previews |
 | OSS-07 | Deliberately not recommended set | Rejected after review |
 | OSS-08 | Evaluation harness | Deferred |
-| L-01 | Export presets and last-used preset | Done; see `[FEATURE: Export Presets & Anki Cards]` |
+| L-01 | Export presets and last-used preset | Done; see `Export Presets & Anki Cards` |
 | L-02 | Import a document into a workspace | Deferred |
 | L-03 | Anki CSV from quiz/mastery | Done; `web/lib/export/anki-csv.ts :: quizQuestionsToAnkiCards` |
 | L-04 | Bulk workspace ZIP export | Deferred |

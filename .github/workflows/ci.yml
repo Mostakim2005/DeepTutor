@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare CI log directory
+        shell: bash
+        run: mkdir -p .ci-logs .ci-report
+
+      - name: 9. Structure, UTF-8 & Hygiene Checks
+        shell: bash
+        run: |
+          set -eo pipefail
+          echo "FAILED" > .ci-logs/09-structure-docs.status
+          python scripts/validate-repo.py 2>&1 | tee .ci-logs/09-structure-docs.log
+          echo "PASSED" > .ci-logs/09-structure-docs.status
+
+      - name: Generate patch-ready CI failure report
+        if: failure()
+        shell: bash
+        run: python scripts/report-ci-failure.py --mode github
+
+      - name: Upload patch-ready CI failure report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-report
+          path: .ci-report/*.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
