@@ -9,7 +9,7 @@
 - **Python syntax & tests:** `.venv/Scripts/python.exe -m compileall -q deeptutor deeptutor_cli` and `.venv/Scripts/python.exe -m pytest -q`
 - **Fast frontend gate:** `cd web && npm run check:fast`
 - **Repo hygiene & doc parity:** `python scripts/validate-repo.py` and `python scripts/check_workspace_hygiene.py`.
-- **Doc Impact Check:** `python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
+- **Doc Impact Check:** `python "%USERPROFILE%\.agent-framework\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
 
 ## 2. Repository Identity & Stack
 - **Project Name:** DeepTutor *(long-lived personal fork `v1.7.4` of `HKUDS/DeepTutor` — Apache-2.0 preserved; `origin` -> `Mostakim2005/DeepTutor`, pull-only `upstream` -> `HKUDS/DeepTutor`; never push to `upstream`)*
