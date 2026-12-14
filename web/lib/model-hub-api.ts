@@ -82,7 +82,8 @@ export async function importModelPreferences(
 ): Promise<ModelPreferencesData> {
   return requestJson<ModelPreferencesData>("/api/settings/model-preferences/import", {
     method: "POST",
-    json: { preferences, merge },
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preferences, merge }),
   });
 }
 
@@ -102,7 +103,8 @@ export async function markModelUnavailable(
 ): Promise<ModelPreferencesData> {
   return requestJson<ModelPreferencesData>("/api/settings/model-preferences/mark-unavailable", {
     method: "POST",
-    json: { name, reason },
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, reason }),
   });
 }
 
@@ -113,7 +115,8 @@ export async function clearModelUnavailable(
     "/api/settings/model-preferences/clear-unavailable",
     {
       method: "POST",
-      json: { name },
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
     },
   );
 }
@@ -130,7 +133,8 @@ export async function addModelCatalogOverride(
     `/api/settings/model-catalog-overrides/${encodeURIComponent(kind)}/add-model`,
     {
       method: "POST",
-      json: payload,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     },
   );
 }
@@ -143,7 +147,8 @@ export async function removeModelCatalogOverride(
     `/api/settings/model-catalog-overrides/${encodeURIComponent(kind)}/remove-model`,
     {
       method: "POST",
-      json: { slug },
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug }),
     },
   );
 }
@@ -156,7 +161,8 @@ export async function restoreModelCatalogOverride(
     `/api/settings/model-catalog-overrides/${encodeURIComponent(kind)}/restore-model`,
     {
       method: "POST",
-      json: { slug },
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug }),
     },
   );
 }
@@ -173,7 +179,8 @@ export async function upsertCustomHarness(
     `/api/settings/custom-harnesses/${encodeURIComponent(kind)}`,
     {
       method: "PUT",
-      json: payload,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     },
   );
 }

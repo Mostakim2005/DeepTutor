@@ -64,7 +64,7 @@ export function ContextToggle<TMode extends ContextMode = ContextMode>({
   };
 
   return (
-    <Tooltip content={`${label} (click to cycle)`}>
+    <Tooltip label={`${label} (click to cycle)`}>
       <Button
         type="button"
         variant="ghost"

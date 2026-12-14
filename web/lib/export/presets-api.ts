@@ -30,7 +30,8 @@ export async function saveExportPreset(
     `/api/settings/export-presets/${encodeURIComponent(presetId)}`,
     {
       method: "PUT",
-      json: payload,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     },
   );
 }
@@ -51,6 +52,7 @@ export async function setLastUsedExportPreset(
 ): Promise<ExportPresetsResponse> {
   return requestJson<ExportPresetsResponse>("/api/settings/export-presets/last-used", {
     method: "POST",
-    json: { preset_id: presetId },
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preset_id: presetId }),
   });
 }
