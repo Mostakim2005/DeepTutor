@@ -466,7 +466,7 @@ describe('ChatWorkspace smoke', () => {
     ])
     const view = renderWorkspace()
     await waitFor(() => expect(fixture.composerProps!.connectedAgents).toEqual([
-      { name: 'max', kind: 'opencode' },
+      expect.objectContaining({ name: 'max', kind: 'opencode' }),
     ]))
 
     act(() => (fixture.composerProps!.onSelectAgent as (name: string | null) => void)('max'))

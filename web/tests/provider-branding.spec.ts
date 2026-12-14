@@ -28,6 +28,7 @@ describe('provider branding', () => {
       'google_browser_scraper', 'xai', // No bundled verified xAI brand asset yet.
       'litellm', // No bundled verified LiteLLM brand asset yet.
       'local',
+      'paradee', // Local Paradee TTS provider (fork-native).
     ])
     expect(ids.size).toBeGreaterThan(50)
     for (const id of ids) {
