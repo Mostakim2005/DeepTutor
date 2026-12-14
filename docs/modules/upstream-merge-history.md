@@ -115,3 +115,34 @@ The v1.7.4 intake absorbed upstream's desktop signing hardening and Electron rec
   * `apps/desktop/src/bundles.mjs :: InvalidRuntimeSignature`
   * `apps/desktop/src/main.mjs :: replaceUntrusted`
   * `deeptutor/__version__.py :: __version__`
+
+### v1.7.7 Merge & Zone 3 Upstream Audit
+The `v1.7.7` intake absorbed 1,010 upstream commits (`v1.7.6` + `v1.7.7`, 786 non-merge) on a disposable `sync/v1.7.7` branch, resolved all 26 file conflicts by keeping both fork and upstream behavior where additive, skipped upstream org-governance and public docs-site overwrites, and audited both Zone 3 isolated external repositories (Open Notebook and LearnHarness).
+* **Decision Maker:** Human
+* **Intake Shape:** 2,468 upstream files touched; 53 overlapped with fork changes; 26 conflicted (8 code files, 13 locales + new strict `zh-tw`, 2 package files, `.gitignore`, `AGENTS.md`, `__version__.py`).
+* **Overlap Evaluations (Keep Mine / Replace / Keep Both):**
+
+| Area / File | Local behavior | Upstream change | Verdict & Resolution |
+| :--- | :--- | :--- | :--- |
+| `deeptutor/services/subagent/models.py` | Static `_ANTIGRAVITY_MODELS`, `_apply_custom_overrides`, `load_custom_harnesses` | Dynamic Antigravity CLI discovery (`#2897`), `include_account_catalogs` | **Keep Both:** Dynamic discovery with static `_ANTIGRAVITY_MODELS` fallback; preserved custom harnesses and `_apply_custom_overrides` |
+| `web/features/settings/navigation/settings-pages.ts` | `model-hub` settings entry | `quick-setup` settings entry | **Keep Both:** Kept both `quick-setup` and `model-hub` side by side |
+| `web/features/chat/components/ChatWorkspace.tsx` & `StandaloneComposer.tsx` | `<ExportChatModal />` and enriched `agentOptions` (`displayName`, `isPinned`, `isHidden`) | Conditional `<FilePreviewDrawer />` and workspace-scoped `agents` (`#3246`) | **Keep Both:** Preserved `<ExportChatModal />` alongside conditional drawer; enriched upstream `agents` with fork pin/hide metadata |
+| `apps/desktop/src/main.mjs` | `deeptutor://` URI handler (`# [FORK-HOOK: pentagram]`) | `withinTime` `/chat` load timeout, `shellReady`, window bounds | **Keep Both:** Routed `pendingDeepLink` through `withinTime` and preserved `extractDeepTutorUri` in `second-instance` |
+| `deeptutor/services/embedding/adapters/ollama.py` | `normalize_ollama_url` loopback hook | Custom header forwarding (`#3265`) | **Keep Both:** Kept both loopback URL normalization and `extra_headers` |
+| `deeptutor/services/model_selection/reasoning.py` | Gemini effort sanitization | `gemini-3.8` `none` effort (`#2702`), GLM-5.3/5.4 | **Replace / Adopt:** Adopted upstream `gemini-3.8` + `gemini-3`/`gemini-2.5-pro` branches |
+| `deeptutor_cli/main.py` | `resolve_bind_host` loopback hook | Windows stdin-close watcher (`#3297`) | **Keep Both:** Kept both hooks side by side |
+| `web/locales/*/app.json` (14 files) | Fork export/model/Pentagram keys | New `v1.7.6`/`v1.7.7` strings + new strict `zh-tw` locale | **Keep Both:** Recursive key-level JSON deep merge across all 13 existing locales + synced fork keys into `zh-tw` |
+| `apps/desktop/assets/runtime-public.pem`, `AGENTS.md`, `docs/`, `CODEOWNERS`, org workflows | Fork signing key, project `AGENTS.md`, canonical `docs/` | Rotated upstream key, Astro/Starlight docs site, HKUDS PR-bot workflows | **Keep Mine / Skip Upstream:** Reverted key & `AGENTS.md`, restored canonical `docs/`, dropped upstream public docs-site and org governance files |
+
+* **Zone 3 Isolated External Repositories Audit:**
+
+| Zone & Repo | Audited Range | Verdict | Details |
+| :--- | :--- | :--- | :--- |
+| **Zone 3a — Open Notebook** (`lfnovo/open-notebook`) | `ef2ef536..214788ab` (16 commits) | **No Change** | 0 changes to any of the 5 tracked files (`execute.jinja`, `outline.jinja`, `transcript.jinja`, `source-context.ts`, `ContextToggle.tsx`). |
+| **Zone 3b — LearnHarness** (`amosblomqvist/learnharness`) | `95bb9171..91ebc9ff` (`v0.8.0`, 105 commits) | **Selective Port** | **Ported:** `10-probe-doctrine.md` (`#1021` immediate `probe_done` handoff) and `deeptutor/extensions/_upstream/learnharness/compaction.py :: user_content_to_summary_text` (`#1004` multimodal text/image summary). **Skipped:** LH-specific `ANTIGRAVITY_PROVIDER` (`#1336`) and `plan-block.tsx` right-panel shell rewrite (`#1321`, `#1405` — kept standalone `PlanDagCanvas.tsx`). |
+
+* **Code Anchors:**
+  * `deeptutor/services/subagent/models.py :: list_backend_options`
+  * `deeptutor/extensions/_upstream/learnharness/compaction.py :: user_content_to_summary_text`
+  * `web/features/export/useExportSelection.ts :: useExportSelection`
+  * `web/lib/export/docx-builder.ts :: parseInlineToChildren`

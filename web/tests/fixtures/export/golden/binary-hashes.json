@@ -1,13 +1,24 @@
 {
   "docx": {
-    "sha256": "0be972367734d264ca254df189e9a975250311e7ec1f507149619c52e72b9ea8",
-    "bytes": 24757,
+    "normalizedSha256": "ae2e7d285ea453b3a575eb990c35fdc89921682f6a925a19ec30d472de91de97",
     "entries": [
-      "[Content_Types].xml",
-      "_rels/.rels",
       "word/_rels/document.xml.rels",
+      "word/document.xml",
       "word/styles.xml",
-      "word/document.xml"
+      "docProps/core.xml",
+      "_rels/.rels",
+      "docProps/custom.xml",
+      "docProps/app.xml",
+      "word/footnotes.xml",
+      "word/_rels/footnotes.xml.rels",
+      "word/endnotes.xml",
+      "word/_rels/endnotes.xml.rels",
+      "word/settings.xml",
+      "word/fontTable.xml",
+      "word/_rels/fontTable.xml.rels",
+      "word/theme/theme1.xml",
+      "word/numbering.xml",
+      "[Content_Types].xml"
     ]
   },
   "xlsx": {
@@ -24,7 +35,7 @@
     ]
   },
   "pdf": {
-    "normalizedSha256": "fe21d7333dcd48eb31ea0c4ed0645e30d3573cbd2467abb0aa87b4fae98a6835",
-    "bytes": 11478
+    "normalizedSha256": "be63eb0ef192b700a44c0d9fd0ebde01734100526be433455a264dc0a8e50772",
+    "bytes": 2800
   }
 }

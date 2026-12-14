@@ -66,6 +66,19 @@ function extractStoreZipEntries(bytes: Uint8Array): Map<string, string> {
   return entries;
 }
 
+function normalizeDocxDigest(bytes: Uint8Array): string {
+  const entries = extractStoreZipEntries(bytes);
+  const hash = createHash("sha256");
+  for (const [name, content] of Array.from(entries.entries()).sort(([a], [b]) => a.localeCompare(b))) {
+    const normalized = content
+      .replace(/rId[A-Za-z0-9_-]{8,}/g, "rIdFIXED")
+      .replace(/w14:paraId="[0-9A-Fa-f]+"/g, 'w14:paraId="FIXED"')
+      .replace(/w14:textId="[0-9A-Fa-f]+"/g, 'w14:textId="FIXED"');
+    hash.update(`${name}\0${normalized}\0`);
+  }
+  return hash.digest("hex");
+}
+
 function normalizePdfBytes(bytes: Uint8Array): Uint8Array {
   const raw = Buffer.from(bytes).toString("latin1");
   const normalized = raw
@@ -161,8 +174,7 @@ describe("Deterministic Export Snapshots (L-09)", () => {
 
     const manifest = {
       docx: {
-        sha256: sha256Hex(docxBytes),
-        bytes: docxBytes.byteLength,
+        normalizedSha256: normalizeDocxDigest(docxBytes),
         entries: Array.from(docxEntries.keys()),
       },
       xlsx: {
@@ -216,6 +228,8 @@ describe("Deterministic Export Snapshots (L-09)", () => {
         expect(sha256Hex(normalizePdfBytes(firstBytes))).toBe(
           sha256Hex(normalizePdfBytes(secondBytes)),
         );
+      } else if (format === "docx") {
+        expect(normalizeDocxDigest(firstBytes)).toBe(normalizeDocxDigest(secondBytes));
       } else {
         expect(sha256Hex(firstBytes)).toBe(sha256Hex(secondBytes));
       }

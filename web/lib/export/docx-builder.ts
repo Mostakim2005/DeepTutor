@@ -73,7 +73,7 @@ function safeUrl(raw: string): string | null {
 function parseInlineToChildren(text: string): ParagraphChild[] {
   const children: ParagraphChild[] = [];
   const pattern =
-    /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|(?:\*\*|__)(.*?)(?:\*\*|__)|(?:\*|_)(.*?)(?:\*|_)|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
+    /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|(?:\*\*|__)(.*?)(?:\*\*|__)|(?:\*([^*]+?)\*|(?<![A-Za-z0-9_])_([^_]+?)_(?![A-Za-z0-9_]))|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -101,26 +101,26 @@ function parseInlineToChildren(text: string): ParagraphChild[] {
       }
     } else if (match[2] !== undefined) {
       children.push(new TextRun({ text: cleanText(match[2]), bold: true }));
-    } else if (match[3] !== undefined) {
-      children.push(new TextRun({ text: cleanText(match[3]), italics: true }));
-    } else if (match[4] !== undefined) {
+    } else if (match[3] !== undefined || match[4] !== undefined) {
+      children.push(new TextRun({ text: cleanText(match[3] ?? match[4] ?? ""), italics: true }));
+    } else if (match[5] !== undefined) {
       children.push(
         new TextRun({
-          text: cleanText(match[4]),
+          text: cleanText(match[5]),
           font: "Consolas",
           size: 19,
           shading: { type: ShadingType.CLEAR, color: "auto", fill: "EFF1F3" },
         }),
       );
-    } else if (match[5] !== undefined && match[6] !== undefined) {
-      const href = safeUrl(match[6]);
+    } else if (match[6] !== undefined && match[7] !== undefined) {
+      const href = safeUrl(match[7]);
       if (href) {
         children.push(
           new ExternalHyperlink({
             link: href,
             children: [
               new TextRun({
-                text: cleanText(match[5]),
+                text: cleanText(match[6]),
                 style: "Hyperlink",
                 color: "0969DA",
                 underline: {},
@@ -129,7 +129,7 @@ function parseInlineToChildren(text: string): ParagraphChild[] {
           }),
         );
       } else {
-        children.push(new TextRun({ text: cleanText(match[5]) }));
+        children.push(new TextRun({ text: cleanText(match[6]) }));
       }
     }
 

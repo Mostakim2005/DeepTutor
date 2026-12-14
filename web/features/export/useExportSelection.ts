@@ -47,16 +47,11 @@ export function useExportSelection(
 
   // The modal stays mounted while closed, so a selection made in one
   // conversation would otherwise leak into the next one and export nothing.
-  // Reseed only on the closed -> open transition, never on every render,
-  // otherwise the user could not deselect anything.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (!open) {
-      wasOpen.current = false;
-      return;
-    }
-    if (wasOpen.current) return;
-    wasOpen.current = true;
+  // Reseed only on the closed -> open transition during render so we avoid
+  // synchronous setState inside useEffect.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open && !prevOpen) {
+    setPrevOpen(true);
     if (initialSelectedIds && initialSelectedIds.length > 0) {
       setSelectedIds(new Set(initialSelectedIds));
     } else {
@@ -64,8 +59,20 @@ export function useExportSelection(
     }
     setLastClickedIndex(null);
     setExpandedPreviewIds(new Set());
+  } else if (!open && prevOpen) {
+    setPrevOpen(false);
+  }
+
+  const wasOpenForFocus = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      wasOpenForFocus.current = false;
+      return;
+    }
+    if (wasOpenForFocus.current) return;
+    wasOpenForFocus.current = true;
     onOpenFocus?.();
-  }, [open, normalizedList, initialSelectedIds, onOpenFocus]);
+  }, [open, onOpenFocus]);
 
   const stats = useMemo<ExportSelectionStats>(() => {
     let userCount = 0;
