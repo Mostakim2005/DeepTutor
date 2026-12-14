@@ -170,3 +170,23 @@ def select_compaction_cut(
         if accumulated >= keep_recent_tokens:
             break
     return cut
+
+
+def user_content_to_summary_text(content: Any) -> str:
+    """Serialize learner message content (string or multimodal blocks) for compaction summaries."""
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, Sequence):
+        return ""
+    parts: list[str] = []
+    for block in content:
+        if isinstance(block, str):
+            if block:
+                parts.append(block)
+        elif isinstance(block, Mapping):
+            btype = block.get("type")
+            if btype == "text" and isinstance(block.get("text"), str) and block["text"]:
+                parts.append(block["text"])
+            elif btype == "image":
+                parts.append("[image]")
+    return "\n".join(parts)

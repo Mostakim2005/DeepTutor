@@ -200,3 +200,22 @@ class TestCompaction:
         ]
         cut = select_compaction_cut(msgs, keep_recent_tokens=250)
         assert cut == 7
+
+    def test_user_content_to_summary_text_multimodal(self) -> None:
+        from deeptutor.extensions._upstream.learnharness.compaction import (
+            user_content_to_summary_text,
+        )
+
+        assert user_content_to_summary_text("plain text") == "plain text"
+        assert user_content_to_summary_text(None) == ""
+        assert (
+            user_content_to_summary_text(
+                [
+                    "lead",
+                    {"type": "text", "text": "body"},
+                    {"type": "image", "data": "..."},
+                    {"type": "text", "text": ""},
+                ]
+            )
+            == "lead\nbody\n[image]"
+        )

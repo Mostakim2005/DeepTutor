@@ -1,9 +1,9 @@
 {
   "zone": "3b",
   "repo": "https://github.com/amosblomqvist/learnharness",
-  "commit": "95bb9171e68cb77dddf34f764cc10c7de0d01853",
+  "commit": "91ebc9ff1aadf5cef6881384fb18c98a513d0a2f",
   "license": "AGPL-3.0-only",
-  "notes": "Pure Python port of LearnHarness domain core algorithms plus verbatim stage prompts. Do not mix DeepTutor-specific glue into this directory; place bridges in deeptutor/extensions/diagnostic_dag/.",
+  "notes": "Pure Python port of LearnHarness domain core algorithms plus verbatim stage prompts (selectively synced to v0.8.0 for #1004 multimodal compaction summary and #1021 prober doctrine). Do not mix DeepTutor-specific glue into this directory; place bridges in deeptutor/extensions/diagnostic_dag/.",
   "files": {
     "plan.py": "src/core/contracts/plan.ts",
     "coverage.py": "src/core/coverage.ts",
