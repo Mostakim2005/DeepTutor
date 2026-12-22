@@ -11,9 +11,9 @@ import re
 import shutil
 import subprocess
 import sys
+from typing import Any
 import urllib.error
 import urllib.request
-from typing import Any
 
 WORKSPACE_DIR = Path(__file__).resolve().parent.parent
 os.environ.setdefault("DEEPTUTOR_HOME", str(WORKSPACE_DIR))

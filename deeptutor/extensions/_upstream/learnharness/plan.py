@@ -13,7 +13,7 @@ Design invariants preserved verbatim from LearnHarness:
 from __future__ import annotations
 
 from collections import defaultdict, deque
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 import re
 from typing import Any, Literal

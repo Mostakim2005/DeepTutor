@@ -32,7 +32,8 @@ def _try_schedule_with_fsrs_lib(
 ) -> tuple[float, float, float] | None:
     """Delegate to the ``fsrs`` library when installed; return (interval_days, S, D) or None."""
     try:
-        from fsrs import Card, Rating as FsrsRating, Scheduler  # type: ignore[import-not-found]
+        from fsrs import Card, Scheduler  # type: ignore[import-not-found]
+        from fsrs import Rating as FsrsRating
     except ImportError:
         return None
 

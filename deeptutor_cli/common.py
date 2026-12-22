@@ -20,10 +20,20 @@ from rich.text import Text
 from deeptutor.app import DeepTutorApp, TurnRequest
 from deeptutor.extensions.pentagram.cli_output import (  # [FORK-HOOK: pentagram]
     EXIT_OK as EXIT_OK,
+)
+from deeptutor.extensions.pentagram.cli_output import (
     EXIT_RUNTIME_ERROR as EXIT_RUNTIME_ERROR,
+)
+from deeptutor.extensions.pentagram.cli_output import (
     EXIT_UNREACHABLE as EXIT_UNREACHABLE,
+)
+from deeptutor.extensions.pentagram.cli_output import (
     EXIT_VALIDATION_ERROR as EXIT_VALIDATION_ERROR,
+)
+from deeptutor.extensions.pentagram.cli_output import (
     emit_cli_result as emit_cli_result,
+)
+from deeptutor.extensions.pentagram.cli_output import (
     resolve_output_format as resolve_output_format,
 )
 

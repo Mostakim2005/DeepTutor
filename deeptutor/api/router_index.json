@@ -1,5 +1,5 @@
 {
-  "fingerprint": "5f8ffa73cb14c866ac544ef1df52ad689de2f006ec443b293ac6d78d6e1cb5f9",
+  "fingerprint": "3daee3e5c8afbec5598328aa8ccedeaea17aec0e619b4e6c8556b3fd30b75174",
   "routers": {
     "deeptutor.api.routers.auth:router": [
       {
@@ -4207,6 +4207,174 @@
         "kind": "http",
         "methods": [
           "GET"
+        ]
+      },
+      {
+        "path": "/model-preferences",
+        "name": "get_model_preferences",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/model-preferences",
+        "name": "update_model_preferences",
+        "kind": "http",
+        "methods": [
+          "PUT"
+        ]
+      },
+      {
+        "path": "/model-preferences/toggle-pin",
+        "name": "toggle_model_pin",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/model-preferences/toggle-hide",
+        "name": "toggle_model_hide",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/model-preferences/export",
+        "name": "export_model_preferences",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/model-preferences/import",
+        "name": "import_model_preferences",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/model-preferences/stale",
+        "name": "get_stale_model_preferences",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/model-preferences/prune",
+        "name": "prune_stale_model_preferences",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/model-preferences/mark-unavailable",
+        "name": "mark_model_unavailable",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/model-preferences/clear-unavailable",
+        "name": "clear_model_unavailable",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/model-catalog-overrides",
+        "name": "get_model_catalog_overrides",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/model-catalog-overrides/{kind}/add-model",
+        "name": "add_model_catalog_override",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/model-catalog-overrides/{kind}/remove-model",
+        "name": "remove_model_catalog_override",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/model-catalog-overrides/{kind}/restore-model",
+        "name": "restore_model_catalog_override",
+        "kind": "http",
+        "methods": [
+          "POST"
+        ]
+      },
+      {
+        "path": "/custom-harnesses",
+        "name": "get_custom_harnesses",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/custom-harnesses/{kind}",
+        "name": "upsert_custom_harness_route",
+        "kind": "http",
+        "methods": [
+          "PUT"
+        ]
+      },
+      {
+        "path": "/custom-harnesses/{kind}",
+        "name": "delete_custom_harness_route",
+        "kind": "http",
+        "methods": [
+          "DELETE"
+        ]
+      },
+      {
+        "path": "/export-presets",
+        "name": "get_export_presets_route",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/export-presets/{preset_id}",
+        "name": "upsert_export_preset_route",
+        "kind": "http",
+        "methods": [
+          "PUT"
+        ]
+      },
+      {
+        "path": "/export-presets/{preset_id}",
+        "name": "delete_export_preset_route",
+        "kind": "http",
+        "methods": [
+          "DELETE"
+        ]
+      },
+      {
+        "path": "/export-presets/last-used",
+        "name": "set_last_used_export_preset_route",
+        "kind": "http",
+        "methods": [
+          "POST"
         ]
       }
     ],

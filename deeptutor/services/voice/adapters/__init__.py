@@ -14,7 +14,6 @@ from deeptutor.services.voice.adapters.dashscope import (
 )
 from deeptutor.services.voice.adapters.deepseek import DeepSeekTTSAdapter
 from deeptutor.services.voice.adapters.edge import EdgeTTSAdapter
-from deeptutor.services.voice.adapters.paradee import ParadeeTTSAdapter
 from deeptutor.services.voice.adapters.gemini import GeminiTTSAdapter
 from deeptutor.services.voice.adapters.mimo import MiMoTTSAdapter
 from deeptutor.services.voice.adapters.minimax import MiniMaxTTSAdapter
@@ -24,6 +23,7 @@ from deeptutor.services.voice.adapters.openai_compat import (
     OpenAICompatTTSAdapter,
     OpenRouterTTSAdapter,
 )
+from deeptutor.services.voice.adapters.paradee import ParadeeTTSAdapter
 from deeptutor.services.voice.adapters.volcengine import VolcengineSTTAdapter, VolcengineTTSAdapter
 from deeptutor.services.voice.adapters.xai import XaiSTTAdapter, XaiTTSAdapter
 from deeptutor.services.voice.base import BaseSTTAdapter, BaseTTSAdapter, VoiceProviderError
