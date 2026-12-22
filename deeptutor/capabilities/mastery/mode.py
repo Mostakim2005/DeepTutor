@@ -41,6 +41,8 @@ from __future__ import annotations
 
 from typing import Any
 
+#: Probing learner prior knowledge and initializing the prerequisite DAG.
+PROBE = "probe"  # [FORK-HOOK: unified_harness]
 #: Designing the outline with the learner. The mode a goal's first
 #: conversation opens in, and the only one that may change the map.
 OUTLINE = "outline"
@@ -49,7 +51,7 @@ STUDY = "study"
 #: Re-testing what is already mastered, whether or not it is due.
 REVIEW = "review"
 
-MODES: tuple[str, ...] = (OUTLINE, STUDY, REVIEW)
+MODES: tuple[str, ...] = (PROBE, OUTLINE, STUDY, REVIEW)  # [FORK-HOOK: unified_harness]
 
 #: What a conversation is doing when it never said. Every mastery conversation
 #: that existed before modes was a learning conversation, so reading a missing
@@ -78,6 +80,9 @@ TOOL_MODES: dict[str, frozenset[str]] = {
     "mastery_repair_question": frozenset({STUDY, REVIEW}),
     "mastery_defer_objective": frozenset({STUDY, REVIEW}),
     "mastery_note_explained": frozenset({STUDY, REVIEW}),
+    "dag_probe_step": frozenset({PROBE}),  # [FORK-HOOK: unified_harness]
+    "dag_probe_done": frozenset({PROBE}),  # [FORK-HOOK: unified_harness]
+    "dag_plan_init": frozenset({PROBE, OUTLINE}),  # [FORK-HOOK: unified_harness]
 }
 
 
@@ -168,6 +173,7 @@ __all__ = [
     "DEFAULT_MODE",
     "MODES",
     "OUTLINE",
+    "PROBE",
     "REVIEW",
     "STUDY",
     "TOOL_MODES",

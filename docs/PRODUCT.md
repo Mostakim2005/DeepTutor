@@ -101,6 +101,7 @@ The fork keeps a clean `upstream` remote and merges official releases on a dedic
 * **Merge Record (v1.7.2):** 3 Windows collisions and 5 compatibility repairs; both sides kept.
 * **Merge Record (v1.7.3):** 309 commits, 14 collisions (3 code, 11 locale); key-level JSON merge preserved 6,712 keys.
 * **Merge Record (v1.7.4):** 6 commits; upstream recovery logic adopted, local Ed25519 signing key retained.
+* **Merge Record (v1.7.7):** 1,010 commits (`v1.7.6` + `v1.7.7`); 26 file collisions resolved keeping additive fork + upstream behavior, local signing key retained, and Zone 3 upstreams audited.
 * **Audit Remediation:** 25 defects and 7 UI issues reviewed and remediated, with explicit waivers documented; the item ledger lives in `docs/modules/fork-audit-history.md`.
 * **Verified By:** `git remote -v` CLI smoke command
 
@@ -127,9 +128,9 @@ Incorporates LearnHarness's 4-stage diagnostic mastery loop (`Measure -> Plan DA
 * **User Intention:** Probe baseline understanding via a concept DAG before lecturing and provide source-centric transformations, granular context control, and multi-speaker local podcasts without adopting a separate app or database.
 
 ### YouTube Queue Transcript Triage And Obsidian RAG Bridge
-Receives YouTube URLs or watch-queue batches over loopback HTTP from `Web Clipper Manager`, extracts captions/chapters via `content-core` / `video_learning` (with `RAG Manager` Groq Whisper fallback), generates timestamped Watch-or-Skip summaries via Transformations, saves canonical `xref_id` notes into Obsidian `Nihon`, and triggers `RAG Manager` (`:27130`) re-indexing (Phase B implemented).
+Receives YouTube URLs or watch-queue batches over loopback HTTP from `Web Clipper Manager`, extracts captions/chapters via `content-core` / `video_learning` (with `RAG Manager` Groq Whisper fallback), generates timestamped Watch-or-Skip summaries via Transformations, saves canonical `xref_id` notes into Obsidian `Zettelkasten` (migrating legacy `Nihon` fallback in Batch 1), and triggers `RAG Manager` (`:27130`) re-indexing (Phase B implemented).
 * **Verified By:** `tests/extensions/test_youtube_queue_phase_b.py :: test_extractor_captioned_and_whisper_fallback`, `tests/extensions/test_youtube_queue_phase_b.py :: test_ingest_idempotency_by_video_id`
-* **User Intention:** Read a timestamped summary before watching a long video, jump straight to high-signal `?t=` segments, and automatically compound takeaways into Obsidian `Nihon` and `RAG Manager`.
+* **User Intention:** Read a timestamped summary before watching a long video, jump straight to high-signal `?t=` segments, and automatically compound takeaways into Obsidian `Zettelkasten` and `RAG Manager`.
 
 ### RAG Manager Concept Graph Retrieval
 Extends DeepTutor's retrieval-only `RagManagerPipeline` (`deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`) to consume `RAG Manager`'s centralized LightRAG + Learning-Ontology + HippoRAG (Personalized PageRank) + optional RAPTOR summary graph and `xref_edges` over `POST http://127.0.0.1:27130/retrieve` (`hybrid`, `graph`, `associative`, `summary` modes plus `cluster` and `domain` filters) with zero local index duplication.

@@ -674,10 +674,38 @@ def _format_span(days: float) -> str:
 
 BaselineRetentionScheduler = SpacedRepetitionScheduler
 
+# [FORK-HOOK: unified_harness] Optional pluggable RetentionScheduler factory (e.g. FireRetentionScheduler).
+_active_scheduler_factory: type[SpacedRepetitionScheduler] | None = None
+
+
+def set_active_scheduler_class(cls: type[SpacedRepetitionScheduler] | None) -> None:
+    """Register or clear the active ``RetentionScheduler`` implementation."""
+    global _active_scheduler_factory
+    _active_scheduler_factory = cls
+
+
+def get_active_scheduler_class() -> type[SpacedRepetitionScheduler]:
+    """Return the active ``RetentionScheduler`` implementation (defaults to baseline)."""
+    return _active_scheduler_factory or SpacedRepetitionScheduler
+
+
+def create_retention_scheduler(
+    *,
+    desired_retention: float = DEFAULT_DESIRED_RETENTION,
+    interval_sequences: Mapping[KnowledgeType, Sequence[float]] | None = None,
+) -> SpacedRepetitionScheduler:
+    """Construct the active ``RetentionScheduler`` instance."""
+    cls = get_active_scheduler_class()
+    return cls(desired_retention=desired_retention, interval_sequences=interval_sequences)
+
+
 __all__ = [
     "BaselineRetentionScheduler",
     "INTERVAL_SEQUENCES",
     "RetentionScheduler",
     "SpacedRepetitionScheduler",
+    "create_retention_scheduler",
+    "get_active_scheduler_class",
     "review_sort_key",
+    "set_active_scheduler_class",
 ]

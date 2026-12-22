@@ -206,3 +206,40 @@ def test_pentagram_auth_enforce_mode(monkeypatch, tmp_path: Path) -> None:
     assert _asgi_get(mw, "/health") == 200
     assert _asgi_get(mw, "/api/ping") == 401
     assert _asgi_get(mw, "/api/ping", {"Authorization": "Bearer pentagram-tok-2"}) == 200
+    assert _asgi_get(mw, "/api/ping", {"X-Local-Token": "pentagram-tok-2"}) == 200
+
+
+def test_pentagram_auth_host_origin_and_local_token_guards(monkeypatch, tmp_path: Path) -> None:
+    sec_file = tmp_path / "secrets.json"
+    sec_file.write_text(
+        json.dumps({"tokens": {"deepTutor": "pentagram-tok-3"}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv(SECRETS_ENV_VAR, str(sec_file))
+    monkeypatch.delenv("DEEPTUTOR_PENTAGRAM_AUTH", raising=False)
+    monkeypatch.delenv("DEEPTUTOR_ALLOW_LAN", raising=False)
+
+    assert verify_pentagram_bearer(None, expected_token="abc", local_token_header="abc") is True
+    assert verify_pentagram_bearer("Basic wrong", expected_token="abc", local_token_header="abc") is True
+    assert verify_pentagram_bearer(None, expected_token="abc", local_token_header="nope") is False
+
+    mw = PentagramBearerMiddleware(_StubApp())
+
+    # Valid loopback Host and Origin pass through
+    assert (
+        _asgi_get(
+            mw,
+            "/api/ping",
+            {"Host": "127.0.0.1:8001", "Origin": "http://localhost:3782"},
+        )
+        == 200
+    )
+    # DNS rebinding Host rejected
+    assert _asgi_get(mw, "/api/ping", {"Host": "evil.attacker.com:8001"}) == 403
+    # Non-loopback or null Origin rejected
+    assert _asgi_get(mw, "/api/ping", {"Origin": "https://evil.attacker.com"}) == 403
+    assert _asgi_get(mw, "/api/ping", {"Origin": "null"}) == 403
+    # X-Local-Token alias authenticates /api/pentagram/* routes
+    assert (
+        _asgi_get(mw, "/api/pentagram/status", {"X-Local-Token": "pentagram-tok-3"}) == 200
+    )

@@ -57,6 +57,16 @@ export function DiagnosticDagPanel({
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
           <GitBranch className="h-4 w-4 text-teal-600" />
           <span>Diagnostic DAG</span>
+          {dag?.mode && (
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              {dag.mode}
+            </span>
+          )}
+          {dag?.source === "legacy_fallback" && (
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+              legacy
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -86,18 +96,23 @@ export function DiagnosticDagPanel({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        className="flex flex-wrap gap-1.5"
+        role="group"
+        aria-label="Learning stage transitions"
+      >
         {DIAGNOSTIC_STAGES.map((stageItem) => {
-          const active = dag?.stage === stageItem.id;
+          const active = dag?.stage === stageItem.id || dag?.mode === stageItem.mode;
           return (
             <button
               key={stageItem.id}
               type="button"
+              aria-pressed={active}
               onClick={() => void setStage(stageItem.id)}
               className={
                 active
-                  ? "rounded-full bg-teal-600 px-2.5 py-0.5 text-xs font-medium text-white"
-                  : "rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                  ? "rounded-full bg-teal-600 px-2.5 py-0.5 text-xs font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1"
+                  : "rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               }
             >
               {stageItem.label}

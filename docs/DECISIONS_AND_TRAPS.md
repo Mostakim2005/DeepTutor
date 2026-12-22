@@ -117,12 +117,12 @@ The fork keeps the upstream Apache-2.0 license because a fork cannot relicense A
   * `CITATION.cff`
 
 ### Search First Documentation, No Index File
-Documentation uses typed slug headers, everyday aliases, and one-line summaries instead of a central index; the fork's visual log is folded into `ARCHITECTURE.md` rather than kept as a separate file.
+Documentation uses plain Markdown headings and `file :: symbol` anchors instead of a central index; the fork's visual log is folded into `ARCHITECTURE.md` rather than kept as a separate file.
 * **Decision Maker:** Human
 * **Original User Intention:** Stop agents from bulk-reading the docs folder and burning context on irrelevant pages, while keeping one searchable place for each kind of knowledge.
 * **Options Considered:**
-  * **Rejected:** A hand-maintained `INDEX.md` plus a separate `VISUAL_LOG.md`. Both go stale and duplicate content that belongs beside the feature or subsystem.
-  * **Chosen:** `### [TYPE: Slug] | Aliases: ...` plus `> **1-Line Summary:**` on the next line, symbol anchors instead of line numbers, deep dives under `docs/modules/`, and Mermaid flows inside `ARCHITECTURE.md`.
+  * **Rejected:** A hand-maintained `INDEX.md`, a separate `VISUAL_LOG.md`, or verbose `### [TYPE: Slug]` ritual headers. All go stale or add boilerplate without improving retrieval.
+  * **Chosen:** Plain Markdown headings (`### Topic`), `path/to/file.ext :: symbolName` anchors instead of line numbers, deep dives under `docs/modules/`, and Mermaid flows inside `ARCHITECTURE.md`.
 * **Code Anchors:**
   * `docs/PRODUCT.md`
   * `docs/ARCHITECTURE.md`
@@ -158,6 +158,23 @@ Host the primary LightRAG + Learning-Ontology + HippoRAG (Personalized PageRank)
   * **Rejected:** Indexing hundreds of 1,000-page books separately inside DeepTutor's local LightRAG/GraphRAG KBs (duplicates storage, costs extra LLM tokens, and isolates the graph from Obsidian, Anki, and Antigravity).
   * **Chosen:** Keep DeepTutor's existing `rag_manager` connected KB (`deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`) as the retrieval bridge to `RAG Manager`'s centralized **Summary-First KG** (RAPTOR chapter summaries with ~30–35 IQ model → Learning-Ontology + LightRAG entity graph with ~55–65+ IQ model → zero-LLM HippoRAG PPR), **Cross-Encoder Reranker** (top-40 hybrid hits), and `xref_edges`, while reserving DeepTutor's built-in LightRAG only for optional ad-hoc experiments and using Antigravity on demand for live concept synthesis.
 * **Code Anchors:** `deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`, `deeptutor/extensions/pentagram/rag_manager.py :: SUPPORTED_MODES`
+
+### Single Main Branch With Thin Fork Hooks Over Dual Long-Lived Branches
+Unify LearnHarness and DeepTutor's native mastery engine on **one `main` branch** using minimal 3–5 line `# [FORK-HOOK: unified_harness]` seams in Zone 1 delegating all unified logic into Zone 4 (`deeptutor/extensions/`), while taking upstream releases on disposable `sync/vX.Y.Z` branches.
+* **Decision Maker:** Human *(Planned in `docs/modules/unified-learning-harness-plan.md` Batches 2–3)*
+* **Options Considered:**
+  * **Rejected:** Maintaining two permanently diverging long-lived branches (`separate-zones` vs `unified-engine`). Creates recurring dual-history merge drift without eliminating hook seams.
+  * **Chosen:** Single `main` branch + strict Four-Way Separation + thin `# [FORK-HOOK]` seams + disposable `sync/vX.Y.Z` release intake.
+
+### Configurable Active-Learning Enforcement Levels
+Never hardcode one strictness level for active-learning friction; expose selectable **Levels 0–3** (`Reference`, `Assisted Socratic`, `Mastery-Gated`, `Strict Exam`) plus granular per-mechanism toggles in `data/user/settings/learning_enforcement.json`.
+* **Decision Maker:** Human *(Planned in `docs/modules/unified-learning-harness-plan.md` Batch 3)*
+* **Options Considered:** Rejected both a permanently relaxed chatbot default and an inescapable workspace-wide lockout. Chose preset levels plus individual toggles (frontier prerequisite lock, attempt-first collapsed solutions, worked-faded-unassisted ladder, sandbox STEM verification, and 3-question `personal_kg` promotion gate).
+
+### Canonical Mastery Ownership, Zettelkasten Vault & 3-Graph Boundary
+DeepTutor is the canonical Pentagram owner of per-topic mastery depth, staleness/last-studied revision scheduling, weak-spot diagnostics, quiz telemetry, and preferred explanations/analogies (`@pc-manager/initiatives/concept-cluster-study-pipeline.md`). Obsidian writes target the canonical **`Zettelkasten`** vault (migrating legacy `Nihon` literals in Batch 1) and respect the 3-graph `personal_kg` boundary by staging unverified AI summaries separately from human-verified notes.
+* **Decision Maker:** Human *(Locked via `@contract :: pentagram-interop`; Batch 1 implementation queued)*
+* **Code Anchors:** `deeptutor/extensions/transformations/export_bridge.py :: export_insight_to_obsidian_and_rag`, `docs/modules/unified-learning-harness-plan.md`
 
 ---
 

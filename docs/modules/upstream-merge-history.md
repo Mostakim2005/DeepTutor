@@ -146,3 +146,10 @@ The `v1.7.7` intake absorbed 1,010 upstream commits (`v1.7.6` + `v1.7.7`, 786 no
   * `deeptutor/extensions/_upstream/learnharness/compaction.py :: user_content_to_summary_text`
   * `web/features/export/useExportSelection.ts :: useExportSelection`
   * `web/lib/export/docx-builder.ts :: parseInlineToChildren`
+
+### 2026-12-22 Upstream & Zone 3 Provenance Audit (Batch 0)
+* **Primary Upstream (`HKUDS/DeepTutor`):** Watermark remains `v1.7.7` (`1961fbe95`). Only 1 new commit on `upstream/main` (`37d9d9846` — GitHub Actions concurrency/runner tuning; 2 `modify/delete` conflicts on intentionally deleted docs-surface files). Deferred as low urgency until the next official release tag (`v1.7.8` / `v1.8.0`).
+* **Zone 3a (`lfnovo/open-notebook`):** Audited `ef2ef536..cc6f340a` (38 commits) — **0 changes** on all 5 tracked provenance files (`no-change`).
+* **Zone 3b (`amosblomqvist/learnharness`, audited through `0f4252e2`, `v0.9.3+`):**
+  * **Ported (Python Zone):** `5c61c749` (`#1234` `is_failed_assistant` guard in `deeptutor/extensions/_upstream/learnharness/compaction.py :: select_compaction_cut`) and `532e7d2a` (`#1428` tool-agnostic session evidence doctrine in `prompts/prober/10-probe-doctrine.md`, `prompts/teacher/10-planning.md`, `prompts/practice/10-doctrine.md`).
+  * **Skipped:** `bf7b770f` (`#1652`, N/A `activeCompactionOf`), `76e4d3c6` (`#1450`, LH provider-coupled), and Web `plan-block.tsx` commits `8668cab7` / `a55fc90b` (UI/shell-coupled).

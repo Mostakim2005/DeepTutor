@@ -1,6 +1,7 @@
 # Phased Implementation Plan & Extension Blueprint (`implementation-plan.md`)
 
-> Authoritative roadmap and architecture blueprint for DeepTutor's fork-isolated extensions (`deeptutor/extensions/` and `web/features/`), consolidating the **Pentagram + `RAG Manager` integration**, **LearnHarness Diagnostic DAG & Open Notebook Four-Way Separation**, and remaining **pending/deferred work**. Aligned with `@contract :: pentagram-interop` (`@pc-manager/contracts/pentagram-interop.md`, `@pc-manager/initiatives/pentagram-rag-completion.md`).
+> Authoritative roadmap and architecture blueprint for DeepTutor's fork-isolated extensions (`deeptutor/extensions/` and `web/features/`), consolidating the **Pentagram + `RAG Manager` integration**, **LearnHarness Diagnostic DAG & Open Notebook Four-Way Separation**, and remaining **pending/deferred work**. Aligned with `@contract :: pentagram-interop` (`@pc-manager/contracts/pentagram-interop.md`, `@pc-manager/initiatives/pentagram-rag-completion.md`, `@pc-manager/initiatives/concept-cluster-study-pipeline.md`).
+> **Active Batch 0–4 Execution Ledger:** [unified-learning-harness-plan.md](unified-learning-harness-plan.md)
 
 ```mermaid
 flowchart TB
@@ -12,7 +13,7 @@ flowchart TB
     WCM(["Web Clipper Manager / YouTube Queue"]):::entryNode -->|"loopback URL handoff"| YQ["Zone 4: youtube_queue<br/>content-core + video_learning"]:::extNode
     DOCS(["PDFs, Web Links, Vault Notes"]):::entryNode --> YQ
     YQ -->|"source text + timestamps"| TR["Zone 4: transformations<br/>Zone 3a prompts + SQLite Insight Cards"]:::extNode
-    TR -->|"xref_id note"| OBS["Obsidian Nihon (:27125)"]:::outNode
+    TR -->|"xref_id note"| OBS["Obsidian Zettelkasten (:27125)"]:::outNode
     TR -->|"POST /v1/ingest/event"| RAG["RAG Manager (:27130)<br/>FTS5 + Concept Graph"]:::peerNode
     TR -->|"Off / Summary / Full toggle"| CTX["Zone 4: notebook-sources<br/>Zone 3a ContextToggle UI"]:::extNode
     CTX -->|"grounded context"| DAG["Zone 4: diagnostic_dag<br/>Zone 3b DAG core + Mastery hook"]:::extNode
@@ -57,7 +58,10 @@ Isolated under the **Four-Way Separation** architecture (`Zone 1` Upstream DeepT
 
 ## 3. Pending & Deferred Work (Next Implementation Queue)
 
-1. **Guided Upstream Intake:** Repeatable tag-diff script/checklist classifying `HKUDS/DeepTutor` commits by subsystem and flagging Zone 1 `# [FORK-HOOK]` / Zone 2 collisions before `sync/vX.Y.Z` merges.
+*(Detailed, resumable Batch 0–4 execution specs for the Unified Learning Harness, Pentagram hardening, cognitive-science engine, and active-reading subsystems live in [unified-learning-harness-plan.md](unified-learning-harness-plan.md).)*
+
+1. **Wave 2 Concept-Cluster Cloud-to-Local Study Pipeline (Canonical Mastery Owner + Snapshot Ingestion):** DeepTutor (Unified Mastery / LearnHarness / Open Notebook) is the canonical owner of per-topic mastery depth, staleness/last-studied revision scheduling, weak-spot diagnostics, quiz telemetry, and preferred explanations/analogies (`@pc-manager/initiatives/concept-cluster-study-pipeline.md`). Queue item: implement **one-shot study snapshot ingestion** (`POST /api/pentagram/snapshots/ingest` + CLI) for Markdown/JSON bundles from Gemini Notebook / Antigravity linked via `xref_id` and `cluster_slug` (Batch 1).
+2. **Guided Upstream Intake:** Repeatable tag-diff script/checklist classifying `HKUDS/DeepTutor` commits by subsystem and flagging Zone 1 `# [FORK-HOOK]` / Zone 2 collisions before `sync/vX.Y.Z` merges.
 2. **CI Desktop Release Automation:** Tag-triggered GitHub Actions workflow building portable Windows (`apps/desktop/`) and macOS artifacts attached to GitHub Releases without committing binaries.
 3. **CLI `--format json` & `--dry-run` Tail Parity:** Verify remaining `deeptutor_cli` subcommands (`kb add/sync`, `workspace_cmd.py`, `partner.py`, `book.py`, `memory.py`) emit `emit_cli_result()` JSON + `0`/`1`/`2`/`3` exit codes cleanly.
 4. **Unicode Font Bytes for `pdf-lib` Download Path:** Optionally supply `metadata.unicodeFontBytes` from `%LOCALAPPDATA%\SharedLibraries` so non-Latin PDF downloads work without relying solely on browser print (`BUG-03`).

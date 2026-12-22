@@ -165,13 +165,49 @@ def test_export_bridge_writes_obsidian_disk_fallback_and_posts_rag(
         server.server_close()
 
     assert res["obsidian_transport"] == "disk"
+    assert res["vault_name"] == "Zettelkasten"
+    assert res["rel_path"].startswith("DeepTutor/Staging/")
+    assert res["status"] == "unverified-ai-intake"
+    assert res["graph_tier"] == "staging"
     assert res["note_path"] is not None
     note_text = Path(res["note_path"]).read_text(encoding="utf-8")
     assert "xref_id: deeptutor:insight:yt-1:ins-1" in note_text
+    assert "source_app: deeptutor" in note_text
+    assert "graph_tier: staging" in note_text
+    assert "status: unverified-ai-intake" in note_text
+    assert "vault=Zettelkasten" in res["obsidian_uri"]
     assert res["rag_ingested"] is True
     assert received[0]["path"] == "/v1/ingest/event"
     assert received[0]["auth"] == "Bearer secret-rag-token"
     assert received[0]["body"]["xref_id"] == "deeptutor:insight:yt-1:ins-1"
+    assert received[0]["body"]["graph_tier"] == "staging"
+
+
+def test_export_bridge_protects_promoted_human_notes(tmp_path: Path, monkeypatch: Any) -> None:
+    monkeypatch.setenv("DEEPTUTOR_OBSIDIAN_LIVE", "off")
+    vault_dir = tmp_path / "Zettelkasten"
+    staging_dir = vault_dir / "DeepTutor" / "Staging"
+    staging_dir.mkdir(parents=True)
+    target = staging_dir / "yt-9-ins-9.md"
+    target.write_text(
+        "---\ntitle: Human Note\nstatus: verified\ngraph_tier: personal_kg\n---\n\nMy verified prose.\n",
+        encoding="utf-8",
+    )
+    res = export_insight_to_obsidian_and_rag_sync(
+        {
+            "id": "ins-9",
+            "source_id": "yt-9",
+            "title": "AI Overwrite Attempt",
+            "content": "Should NOT replace human body.",
+        },
+        vault_dir=vault_dir,
+        rag_url="http://127.0.0.1:9",
+    )
+    assert res["obsidian_transport"] == "disk_patched"
+    after = target.read_text(encoding="utf-8")
+    assert "My verified prose." in after
+    assert "Should NOT replace human body." not in after
+    assert "xref_id: deeptutor:insight:yt-9:ins-9" in after
 
 
 def test_router_crud_and_insights_http(tmp_path: Path) -> None:

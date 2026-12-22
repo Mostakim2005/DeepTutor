@@ -72,10 +72,13 @@ loop:
 # mode changes mid-turn, ``mastery_mode`` carries the new mode's section inside
 # its own result.
 session_frame: |-
-  This conversation is always in exactly one of three modes: `outline` (design or change the outline with the learner), `study` (work the agreed outline forward) and `review` (re-test what is already mastered). The latest `mastery_session_mode` runtime context names the current mode and gives its rules; follow only that mode. Switch with `mastery_mode` and tell the learner when you do. If `mastery_mode` switches the mode during a turn, its result takes over for the rest of that turn.
+  This conversation is always in one of four modes: `probe` (run diagnostic prior-knowledge checks and initialize the prerequisite DAG), `outline` (design or change the outline with the learner), `study` (work the agreed outline forward) and `review` (re-test what is already mastered). The latest `mastery_session_mode` runtime context names the current mode and gives its rules; follow only that mode. Switch with `mastery_mode` and tell the learner when you do. If `mastery_mode` switches the mode during a turn, its result takes over for the rest of that turn.
 session_current: |-
   Current mode: `{mode}`.
 session:
+  probe: |-
+    **This mode is for diagnosing the learner's prior knowledge before teaching or building the final path.**
+    Use `dag_probe_step` to record each probe outcome directly into canonical `LearningProgress` and narrow the prerequisite frontier. When you know the floor and gaps, call `dag_probe_done` (which records the summary and transitions to `outline`) and optionally `dag_plan_init` to sync the Mermaid `graph TD` prerequisite DAG into `LearningProgress`.
   outline: |-
     **This mode is for designing this mastery goal's outline with the learner, not for teaching.**
     This mode has exactly one product: an outline you both agree on. You do not teach content and you do not examine them — the tools for posing questions are refused here.

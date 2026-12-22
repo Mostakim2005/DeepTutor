@@ -24,6 +24,9 @@ from deeptutor.capabilities.mastery.tools import MASTERY_TOOL_NAMES
 from deeptutor.capabilities.protocol import PromptBlock
 from deeptutor.core.context import UnifiedContext
 from deeptutor.core.tool_protocol import TOOL_EVENT_PROJECTION, ToolEventProjection
+from deeptutor.extensions.unified_harness.tools import (  # [FORK-HOOK: unified_harness]
+    UNIFIED_HARNESS_TOOL_NAMES,
+)
 from deeptutor.services.prompt.lookup import prompt_text as _prompt_text
 from deeptutor.tools.mastery_nav import MASTERY_NAV_TOOL_NAMES
 
@@ -69,7 +72,7 @@ class MasteryLoopCapability:
     """
 
     name = "mastery"
-    owned_tools = (*MASTERY_TOOL_NAMES, "read_source")
+    owned_tools = (*MASTERY_TOOL_NAMES, *UNIFIED_HARNESS_TOOL_NAMES, "read_source")  # [FORK-HOOK: unified_harness]
     # Declared to the dispatcher so a call that repoints the turn runs first
     # and the rest of the round lands on the new target. Every call in a round
     # is bound before any of them runs, so without this a ``mastery_switch`` +
@@ -83,7 +86,7 @@ class MasteryLoopCapability:
     # it", ``mastery_quiz`` still saw ``outline`` and was refused. The tutor
     # had already written the lead-in, the card never appeared, and the turn
     # carried on: one of the ways a question ends up answered in prose.
-    rebinding_tools = tuple(_PATH_BINDING_TOOLS | {"mastery_mode"})
+    rebinding_tools = tuple(_PATH_BINDING_TOOLS | {"mastery_mode", "dag_probe_done"})  # [FORK-HOOK: unified_harness]
 
     def is_active(self, context: UnifiedContext) -> bool:
         if context.metadata.get("mastery_mode"):
@@ -358,6 +361,17 @@ class MasteryLoopCapability:
                 # rest of the turn operates on, and this keeps the tool from
                 # needing to know a turn context exists.
                 updated["_bind_active_path"] = _path_binder(context)
+            return updated
+        if tool_name in UNIFIED_HARNESS_TOOL_NAMES:  # [FORK-HOOK: unified_harness]
+            updated = {
+                **kwargs,
+                "_mastery_path_id": path_id,
+                "_mastery_session_mode": context.metadata.get("mastery_session_mode"),
+                "_session_id": str(context.session_id or "").strip(),
+                "_turn_id": str(context.metadata.get("turn_id") or "").strip(),
+            }
+            if tool_name == "dag_probe_done":
+                updated["_bind_active_mode"] = _mode_binder(context)
             return updated
         if tool_name in MASTERY_NAV_TOOL_NAMES:
             # The navigation tools stay mounted inside a mastery session —

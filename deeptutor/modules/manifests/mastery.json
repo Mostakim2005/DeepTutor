@@ -47,6 +47,10 @@
           "mastery_paths",
           "mastery_switch",
           "mastery_leave",
+          "dag_probe_step",
+          "dag_probe_done",
+          "dag_plan_init",
+          "dag_coverage_check",
           "rag",
           "read_source",
           "ask_user"
@@ -147,6 +151,22 @@
     "mastery_leave": {
       "class_path": "deeptutor.capabilities.mastery.tools:MasteryLeaveTool",
       "order": 59
+    },
+    "dag_probe_step": {
+      "class_path": "deeptutor.extensions.unified_harness.tools:DagProbeStepTool",
+      "order": 392
+    },
+    "dag_probe_done": {
+      "class_path": "deeptutor.extensions.unified_harness.tools:DagProbeDoneTool",
+      "order": 393
+    },
+    "dag_plan_init": {
+      "class_path": "deeptutor.extensions.unified_harness.tools:DagPlanInitTool",
+      "order": 394
+    },
+    "dag_coverage_check": {
+      "class_path": "deeptutor.extensions.unified_harness.tools:DagCoverageCheckTool",
+      "order": 395
     }
   },
   "routes": [

@@ -22,6 +22,28 @@ DEFAULT_COMPACTION_THRESHOLD_TOKENS = 150_000
 ESTIMATED_IMAGE_CHARS = 4_800
 
 
+_NON_CUT_CUSTOM_TYPES = frozenset({"compaction", "plan-block", "problem-dismissed"})
+
+
+def is_failed_assistant(message: Mapping[str, Any]) -> bool:
+    """Return True when ``message`` is an assistant turn that ended in error or abort."""
+    if message.get("role") != "assistant":
+        return False
+    stop_reason = message.get("stopReason") or message.get("stop_reason")
+    return stop_reason in {"error", "aborted"}
+
+
+def _is_cut_candidate(message: Mapping[str, Any]) -> bool:
+    """Return True when ``message`` is a valid compaction cut boundary."""
+    if is_failed_assistant(message):
+        return False
+    role = message.get("role")
+    if role == "custom":
+        ctype = message.get("customType") or message.get("custom_type")
+        return ctype not in _NON_CUT_CUSTOM_TYPES
+    return role in {"user", "assistant"}
+
+
 def is_compaction_marker(message: Mapping[str, Any]) -> bool:
     """Return True if ``message`` is a LearnHarness compaction marker."""
     return (
@@ -106,10 +128,7 @@ def last_assistant_usage_index(messages: Sequence[Mapping[str, Any]]) -> int | N
         msg = messages[idx]
         if is_compaction_marker(msg):
             return None
-        if msg.get("role") != "assistant":
-            continue
-        stop_reason = msg.get("stopReason") or msg.get("stop_reason")
-        if stop_reason in {"error", "aborted"}:
+        if msg.get("role") != "assistant" or is_failed_assistant(msg):
             continue
         if calculate_context_tokens(msg.get("usage")) > 0:
             return idx
@@ -162,10 +181,20 @@ def select_compaction_cut(
     if floor_idx >= len(messages):
         return len(messages) - 1
 
+    points = [idx for idx in range(floor_idx, len(messages)) if _is_cut_candidate(messages[idx])]
+    if not points:
+        return floor_idx
+
     accumulated = 0
-    cut = len(messages) - 1
+    cut = points[0]
     for idx in range(len(messages) - 1, floor_idx - 1, -1):
-        accumulated += estimate_message_tokens(messages[idx])
+        msg = messages[idx]
+        if not _is_cut_candidate(msg):
+            continue
+        tokens = estimate_message_tokens(msg)
+        if tokens == 0:
+            continue
+        accumulated += tokens
         cut = idx
         if accumulated >= keep_recent_tokens:
             break

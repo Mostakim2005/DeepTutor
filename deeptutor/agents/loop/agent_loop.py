@@ -877,6 +877,14 @@ class AgentLoop:
         prepare = getattr(self.pipeline, "prepare_model_request", None)
         lesson_messages = await prepare(self.context, self.stream, messages) if prepare else []
         request_messages, projected_messages = self._project_request(messages, lesson_messages)
+        from deeptutor.extensions.unified_harness.compaction_hook import (  # [FORK-HOOK: unified_harness]
+            maybe_compact_messages,
+        )
+
+        maybe_compact_messages(
+            projected_messages,
+            context_window=int(getattr(self.pipeline, "_context_window", 0) or 128_000),
+        )
         await self.pipeline._guard_context_window(
             projected_messages, self.stream, tool_schemas=tool_schemas
         )

@@ -537,15 +537,31 @@ from deeptutor.api.module_routes import mount_module_routes
 
 mount_module_routes(app, _router_loader)
 mount_pentagram_anki_routes(app)  # [FORK-HOOK: pentagram]
-from deeptutor.extensions.transformations.router import mount_transformations_routes  # [FORK-HOOK: transformations]
+from deeptutor.extensions.pentagram.snapshots import (
+    mount_pentagram_snapshot_routes,  # [FORK-HOOK: pentagram]
+)
+
+mount_pentagram_snapshot_routes(app)  # [FORK-HOOK: pentagram]
+from deeptutor.extensions.transformations.router import (
+    mount_transformations_routes,  # [FORK-HOOK: transformations]
+)
 
 mount_transformations_routes(app)  # [FORK-HOOK: transformations]
-from deeptutor.extensions.youtube_queue.router import mount_youtube_queue_routes  # [FORK-HOOK: youtube_queue]
+from deeptutor.extensions.youtube_queue.router import (
+    mount_youtube_queue_routes,  # [FORK-HOOK: youtube_queue]
+)
 
 mount_youtube_queue_routes(app)  # [FORK-HOOK: youtube_queue]
-from deeptutor.extensions.diagnostic_dag.router import mount_diagnostic_dag_routes  # [FORK-HOOK: diagnostic_dag]
+from deeptutor.extensions.diagnostic_dag.router import (
+    mount_diagnostic_dag_routes,  # [FORK-HOOK: diagnostic_dag]
+)
 
 mount_diagnostic_dag_routes(app)  # [FORK-HOOK: diagnostic_dag]
+from deeptutor.extensions.unified_harness.enforcement import (
+    mount_learning_enforcement_routes,  # [FORK-HOOK: unified_harness]
+)
+
+mount_learning_enforcement_routes(app)  # [FORK-HOOK: unified_harness]
 
 
 @app.get("/")

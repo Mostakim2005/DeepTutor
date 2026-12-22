@@ -11,18 +11,23 @@ one-line ``# [FORK-HOOK: pentagram]`` seams.
 from __future__ import annotations
 
 from deeptutor.extensions.pentagram.anki_proxy import (
+    DEFAULT_ANKI_BRIDGE_URL,
     DEFAULT_ANKI_CONNECT_URL,
     AnkiConnectClient,
+    AnkiPentagramBridgeClient,
     build_deeptutor_backlink,
     build_xref_id,
     export_practice_engine_bank,
     mount_pentagram_anki_routes,
     normalize_anki_mathjax,
     render_offline_anki_tsv,
+    sync_anki_lapses,
 )
 from deeptutor.extensions.pentagram.auth import (
     PentagramBearerMiddleware,
     install_pentagram_auth,
+    is_valid_loopback_host,
+    is_valid_loopback_origin,
     verify_pentagram_bearer,
 )
 from deeptutor.extensions.pentagram.cli_discovery import (
@@ -83,9 +88,17 @@ from deeptutor.extensions.pentagram.registry import (
     load_ecosystem_registry,
     resolve_paradee_dir,
 )
+from deeptutor.extensions.pentagram.snapshots import (
+    StudySnapshotStore,
+    create_pentagram_snapshot_router,
+    mount_pentagram_snapshot_routes,
+    parse_snapshot_markdown,
+)
 
 __all__ = [
     "AnkiConnectClient",
+    "AnkiPentagramBridgeClient",
+    "DEFAULT_ANKI_BRIDGE_URL",
     "DEFAULT_ANKI_CONNECT_URL",
     "DEFAULT_CLIPROXYAPI_BASE",
     "DEFAULT_LOOPBACK_HOST",
@@ -98,11 +111,13 @@ __all__ = [
     "RAG_MANAGER_KB_TYPE",
     "RAG_MANAGER_PROVIDER",
     "RagManagerPipeline",
+    "StudySnapshotStore",
     "build_cliproxyapi_provider_spec",
     "build_deeptutor_backlink",
     "build_pentagram_doctor_checks",
     "build_pentagram_mcp_specs",
     "build_xref_id",
+    "create_pentagram_snapshot_router",
     "describe_rag_manager_pipeline",
     "discover_system_cli_binary",
     "emit_cli_result",
@@ -117,12 +132,16 @@ __all__ = [
     "get_service_url",
     "install_pentagram_auth",
     "is_lan_allowed",
+    "is_valid_loopback_host",
+    "is_valid_loopback_origin",
     "list_discovered_cli_anything_binaries",
     "load_ecosystem_registry",
     "merge_pentagram_mcp_servers",
     "mount_pentagram_anki_routes",
+    "mount_pentagram_snapshot_routes",
     "normalize_anki_mathjax",
     "normalize_ollama_url",
+    "parse_snapshot_markdown",
     "probe_pentagram_peers",
     "render_offline_anki_tsv",
     "replay_review_events",
@@ -131,6 +150,7 @@ __all__ = [
     "resolve_paradee_dir",
     "resolve_runner_host",
     "schedule_fsrs",
+    "sync_anki_lapses",
     "try_live_read",
     "try_live_search",
     "verify_pentagram_bearer",

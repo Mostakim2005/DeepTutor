@@ -107,6 +107,7 @@ flowchart LR
   * `web/components/quiz/QuizViewer.tsx :: quizQuestionsToAnkiCards`
   * `tests/unit/test_export_presets.py :: load_export_presets`
   * `web/tests/lib/anki-csv.spec.ts :: quizQuestionsToAnkiCards`
+  * `deeptutor/extensions/pentagram/anki_proxy.py :: mount_pentagram_anki_routes` *(Phase 4 server-side `AnkiConnect :8765` proxy — live push complement to the browser CSV download fallback above)*
 
 ### Deterministic Export Snapshot Guard
 A fixed multi-element fixture exercises all seven formats under frozen time and locale settings, so a library migration cannot silently change bytes.

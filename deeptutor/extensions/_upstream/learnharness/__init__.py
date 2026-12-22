@@ -13,6 +13,7 @@ from .compaction import (
     effective_compaction_threshold,
     estimate_context_tokens,
     estimate_message_tokens,
+    is_failed_assistant,
     last_assistant_usage_index,
     select_compaction_cut,
 )
@@ -63,6 +64,7 @@ __all__ = [
     "effective_compaction_threshold",
     "estimate_context_tokens",
     "estimate_message_tokens",
+    "is_failed_assistant",
     "last_assistant_usage_index",
     "message_fingerprint",
     "message_view_lines",

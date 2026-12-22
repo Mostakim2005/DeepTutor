@@ -13,6 +13,8 @@ from deeptutor.extensions.transformations.export_bridge import (
     export_insight_to_obsidian_and_rag,
     export_insight_to_obsidian_and_rag_sync,
     resolve_nihon_vault_dir,
+    resolve_vault_dir,
+    resolve_vault_name,
 )
 from deeptutor.extensions.transformations.podcast_profiles import (
     DEFAULT_SPEAKER_PRESETS,
@@ -62,6 +64,8 @@ __all__ = [
     "render_transformation_prompt",
     "resolve_nihon_vault_dir",
     "resolve_speaker_voice_map",
+    "resolve_vault_dir",
+    "resolve_vault_name",
     "run_transformation",
     "synthesize_multi_speaker_podcast",
 ]

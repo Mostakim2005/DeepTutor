@@ -1,5 +1,5 @@
 # Operations Runbook & CLI Guide (`RUNBOOK.md`)
-Milestone operations guide for `DeepTutor` (`v1.7.4+` personal fork) covering desktop/server startup, `deeptutor_cli` usage, targeted test verification, and Pentagram recovery. *(Pending extension plans live in [implementation-plan.md](modules/implementation-plan.md).)*
+Milestone operations guide for `DeepTutor` (`v1.7.7+` personal fork) covering desktop/server startup, `deeptutor_cli` usage, targeted test verification, and Pentagram recovery. *(Pending extension plans live in [implementation-plan.md](modules/implementation-plan.md) and [unified-learning-harness-plan.md](modules/unified-learning-harness-plan.md).)*
 
 ## 1. Quickstart Commands
 * **Start:** `.\start.bat`
@@ -22,6 +22,8 @@ Milestone operations guide for `DeepTutor` (`v1.7.4+` personal fork) covering de
 | `deeptutor plugin list` | List loaded capabilities and tools | — | `.venv/Scripts/python.exe -m deeptutor_cli.main plugin list` |
 | `deeptutor config providers` | List configured LLM / gateway providers | — | `.venv/Scripts/python.exe -m deeptutor_cli.main config providers` |
 | `deeptutor skill list` | List active workspace skills | — | `.venv/Scripts/python.exe -m deeptutor_cli.main skill list` |
+| `deeptutor pentagram ingest-snapshot` | Ingest a Gemini Notebook / Antigravity Markdown or JSON snapshot | `--path-id`, `--format json` | `.venv/Scripts/python.exe -m deeptutor_cli.main pentagram ingest-snapshot snapshot.md --json` |
+| `deeptutor pentagram sync-lapses` | Flush `:8766` bridge queue and pull lapsed/leech Anki cards into `LearningProgress` | `--path-id`, `--min-lapses`, `--format json` | `.venv/Scripts/python.exe -m deeptutor_cli.main pentagram sync-lapses --json` |
 
 ## 3. Targeted Test & Smoke Matrix
 
@@ -33,9 +35,17 @@ Milestone operations guide for `DeepTutor` (`v1.7.4+` personal fork) covering de
 | Frontend export, LaTeX & checks | `cd web && npm run check:fast` | `cd web && npm run typecheck` |
 | Repo & workspace hygiene | `python scripts/validate-repo.py` | `python scripts/check_workspace_hygiene.py` |
 
-## 4. Diagnostics & State Locations
+## 4. Diagnostics, Extension Endpoints & State Locations
 * **Diagnostic Report:** `.\doctor.bat --report` writes `%USERPROFILE%\Downloads\DeepTutor - Diagnostic Report.md`.
-* **User Settings & Data:** `data/user/settings/` (`model_preferences.json`, `custom_harnesses.json`, `custom_model_catalogs.json`, `transformations.db`).
+* **User Settings & Data:** `data/user/settings/` (`model_preferences.json`, `custom_harnesses.json`, `custom_model_catalogs.json`, `learning_enforcement.json`, `transformations.db`); workspace-scoped `pentagram_snapshots.sqlite3` lives under the active workspace directory.
+* **Pentagram, Phase A–D & Unified Harness Loopback Endpoints (`http://127.0.0.1:8001`):**
+  * Transformations & Insight Cards: `/api/pentagram/transformations/*`
+  * YouTube Queue Receiver: `/api/pentagram/youtube/ingest`, `/api/pentagram/youtube/queue`
+  * Diagnostic DAG (canonical `LearningProgress` projection + legacy read fallback): `/api/pentagram/diagnostic-dag/*`
+  * Wave 2 Study Snapshots: `POST /api/pentagram/snapshots/ingest`, `GET /api/pentagram/snapshots`
+  * Learning Enforcement Levels (0–3 + overrides): `GET`/`PUT /api/settings/learning-enforcement`
+  * Server-Side AnkiConnect / Bridge Proxy: `/api/anki/status`, `/api/anki/bridge-status`, `/api/anki/push`, `/api/anki/practice-bank`, `/api/anki/sync-lapses`
+  * Desktop Deep Links: `deeptutor://quiz/<id>`, `deeptutor://kb/<name>`, `deeptutor://session/<id>`
 * **Never Use `.env` for Runtime Config:** Application configuration belongs in `data/user/settings/`.
 
 ## 5. Common Failures & Exact Fixes

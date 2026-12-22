@@ -50,7 +50,7 @@ The invariant: entry points never instantiate an orchestrator directly. Persiste
 | Styling | Tailwind-style tokens + CSS variables | Light/dark themes keep WCAG contrast without inverting text. |
 | Desktop | Electron 45 in `apps/desktop/` | Ships the same core without a second UI implementation. |
 | Export | `docx`, `pdf-lib` + `@pdf-lib/fontkit`, browser print | Word and PDF use vetted OSS builders; XLSX stays a small OOXML zip; print handles every script. |
-| Knowledge | Local LightRAG | Keeps embeddings and graph data on the learner's machine. |
+| Knowledge | `RAG Manager` (`:27130`) + Local LightRAG + `aiosqlite` + `content-core` | Centralized LightRAG/HippoRAG/ontology concept graph with zero duplicate book indexing, plus local SQLite stores for transformations and source extraction. |
 | Tests | pytest, Vitest, Playwright, dependency-cruiser | Each layer has a fast check; the web gate runs without a backend. |
 
 ## 3. Core Subsystems & Visual Feature Flows
@@ -91,17 +91,20 @@ flowchart LR
   * `deeptutor/core/context.py :: UnifiedContext`
 
 ### Capability and Tool Composition
-A tool is one function the model may call; a capability owns the whole turn and decides which tools are mounted.
+A tool is one function the model may call; one capability owns the whole turn, runs its stages, and emits through the shared result envelope with cost data. The composition layer intersects user toggles with context gates and capability requirements so ungranted tools never reach the model.
 * **Code Anchors:**
+  * `deeptutor/runtime/orchestrator.py :: ChatOrchestrator`
   * `deeptutor/runtime/registry/capability_registry.py :: get_capability_registry`
   * `deeptutor/agents/_shared/tool_composition.py :: ToolMountFlags`
+  * `deeptutor/tools/builtin/__init__.py :: USER_TOGGLEABLE_TOOL_NAMES`
   * `deeptutor/agents/_shared/capability_result.py :: emit_capability_result`
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
 ### Subagent Connectors
-External coding agents are adapted behind one backend interface, with per-connection model and reasoning-effort settings.
+External coding agents are adapted behind one backend interface, with per-connection model and reasoning-effort settings normalized before process launch and transcripts streamed back into chat.
 * **Code Anchors:**
   * `deeptutor/services/subagent/registry.py :: _BACKENDS`
+  * `deeptutor/services/subagent/registry.py :: get_backend`
   * `deeptutor/services/subagent/command_code.py :: CommandCodeBackend`
   * `deeptutor/capabilities/subagent/binding.py :: connection_for_turn`
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
@@ -140,11 +143,12 @@ flowchart LR
 * **Full Detail:** [export-engine.md](modules/export-engine.md)
 
 ### Windows Runtime and CLI Apps
-Windows needs explicit creation flags and platform-specific executable directories; both are centralized so install and launch cannot disagree.
+Windows needs explicit creation flags (`CREATE_NO_WINDOW` fallback + `close_fds=True`) and platform-specific executable directories; launch and install share `_env_bin_dir()` and `interpreter_path()` so installation and runtime always resolve the same executable.
 * **Code Anchors:**
   * `deeptutor/runtime/launcher.py :: _launch_detached`
   * `deeptutor/services/cli_apps/installer.py :: _steps`
   * `deeptutor/services/cli_apps/paths.py :: _env_bin_dir`
+  * `deeptutor/services/cli_apps/paths.py :: interpreter_path`
 * **Full Detail:** [runtime-internals.md](modules/runtime-internals.md)
 
 ### Pentagram and RAG Manager Bridge
@@ -161,32 +165,25 @@ Fork-owned Pentagram code lives in `deeptutor/extensions/pentagram/` and `apps/d
   * `deeptutor/extensions/pentagram/doctor_peers.py :: build_pentagram_doctor_checks`
   * `deeptutor/extensions/pentagram/fsrs_scheduler.py :: schedule_fsrs`
   * `deeptutor/extensions/pentagram/anki_proxy.py :: mount_pentagram_anki_routes`
+  * `deeptutor/extensions/pentagram/anki_proxy.py :: sync_anki_lapses`
+  * `deeptutor/extensions/pentagram/snapshots.py :: StudySnapshotStore`
+  * `deeptutor/extensions/pentagram/snapshots.py :: mount_pentagram_snapshot_routes`
+  * `deeptutor_cli/pentagram_cmd.py :: register`
   * `apps/desktop/src/pentagram-uri.mjs :: resolveDeepTutorRoute`
   * `deeptutor/knowledge/kb_types.py :: CONNECTED_KB_TYPES`
   * `deeptutor/capabilities/obsidian/tools.py :: OBSIDIAN_TOOL_NAMES`
   * `deeptutor/api/run_server.py :: uvicorn.run`
 * **Full Detail:** [implementation-plan.md](modules/implementation-plan.md) (`@contract :: pentagram-interop`, `@pc-manager/contracts/pentagram-interop.md`, `@pc-manager/initiatives/pentagram-rag-completion.md`)
 
-### Turn Submission and Replay
-A submitted turn is admitted once, persisted as events, and replayed to a reconnecting client without a second model call.
-* **Plain-English Walkthrough:** The surface submits, the application service records, the engine executes, and the stream bus persists every event for replay.
-* **Code Anchors:**
-  * `deeptutor/app/service.py :: TurnApplicationService`
-  * `deeptutor/runtime/stream_bus.py :: StreamBus`
-
-### Capability Turn Execution
-One capability owns the turn, runs its stages, and closes through the shared result envelope with cost data.
-* **Plain-English Walkthrough:** The orchestrator selects a capability from the normalized context; the capability emits stage events and returns one envelope.
-* **Code Anchors:**
-  * `deeptutor/runtime/orchestrator.py :: ChatOrchestrator`
-  * `deeptutor/runtime/registry/capability_registry.py :: get_capability_registry`
-
-### Tool Authorization and Mounting
-User toggles plus capability requirements produce the authorized tool set; an ungranted tool never reaches the model.
-* **Plain-English Walkthrough:** The composition layer intersects the user's toggles with context gates and capability requirements, then mounts only the resulting tools.
-* **Code Anchors:**
-  * `deeptutor/agents/_shared/tool_composition.py :: ToolMountFlags`
-  * `deeptutor/tools/builtin/__init__.py :: USER_TOGGLEABLE_TOOL_NAMES`
+### Open Notebook, YouTube Queue, Podcasts & Diagnostic DAG (Phases A–D)
+Isolated under the Four-Way Separation (`Zone 3a` `_upstream/open_notebook/`, `Zone 3b` `_upstream/learnharness/`, `Zone 4` adapters):
+* **Transformations & 3-State Context (Phase A):** `aiosqlite`-backed insight cards, `Off`/`Summary`/`Full` per-source context toggles (`assemble_source_context`), and Obsidian + RAG Manager export (`deeptutor/extensions/transformations/store.py :: TransformationStore`, `deeptutor/extensions/transformations/export_bridge.py :: export_insight_to_obsidian_and_rag`).
+* **YouTube Queue (Phase B):** Loopback receiver from `Web Clipper Manager` extracting transcripts via `content-core`/`video_learning` + `RAG Manager` Groq Whisper fallback (`deeptutor/extensions/youtube_queue/extractor.py :: extract_youtube_transcript`).
+* **Multi-Speaker Podcasts (Phase C):** 1–4 speaker `AudioOverviewScript` synthesis on `ParadeeTTSAdapter` (`deeptutor/extensions/transformations/podcast_profiles.py :: synthesize_multi_speaker_podcast`).
+* **Diagnostic DAG & Unified Learning Harness (Batches 1–3 Implemented; Batch 4 Planned):** Zone 4 `deeptutor/extensions/unified_harness/` unifies LearnHarness (Zone 3b) directly onto canonical `LearningProgress` behind thin `# [FORK-HOOK: unified_harness]` seams:
+  * **Tools & Runtime Hooks:** `deeptutor/extensions/unified_harness/tools.py :: DagProbeStepTool`, `DagProbeDoneTool`, `DagPlanInitTool`, `DagCoverageCheckTool`; `deeptutor/extensions/unified_harness/projection.py :: progress_to_dag_view` (single-truth DAG projection with legacy `diagnostic_dag.json` read fallback); `deeptutor/extensions/unified_harness/compaction_hook.py :: maybe_compact_messages` hooked in `deeptutor/agents/loop/agent_loop.py`.
+  * **Adaptive Mastery & Enforcement (Batch 3):** `deeptutor/extensions/unified_harness/enforcement.py :: get_effective_enforcement_policy` (Levels 0–3 in `data/user/settings/learning_enforcement.json`), `deeptutor/extensions/unified_harness/diagnostic.py :: KstDiagnosticSession` (KST-inspired pruning + frontier lock in `deeptutor/learning/policy.py :: next_objective`), `deeptutor/extensions/unified_harness/fire_scheduler.py :: FireRetentionScheduler` (pluggable via `deeptutor/learning/scheduler.py :: create_retention_scheduler`), `deeptutor/extensions/unified_harness/interleaver.py :: build_interleaved_batch`, and `deeptutor/extensions/unified_harness/stem_verifier.py :: verify_math_answer` / `verify_code_answer`.
+  * **Roadmap Ledger:** [unified-learning-harness-plan.md](modules/unified-learning-harness-plan.md) (Batches 0–3 complete; Batch 4 queued).
 
 ### Model Catalog and Preferences
 The composer reads a merged, user-overridable model catalog and writes pin/hide/effort preferences through locked, human-editable JSON.
@@ -195,21 +192,6 @@ The composer reads a merged, user-overridable model catalog and writes pin/hide/
   * `deeptutor/services/subagent/custom_catalog.py :: load_custom_catalogs`
   * `deeptutor/services/subagent/model_preferences.py :: load_model_preferences`
   * `web/components/chat/home/ModelSelector.tsx :: ModelOptionRow`
-
-### Subagent Consultation
-A composer choice resolves to one backend and one model/effort pair, then streams a transcript back into the chat.
-* **Plain-English Walkthrough:** Binding resolves the backend and normalizes effort before any process starts; failures are surfaced, not hidden.
-* **Code Anchors:**
-  * `deeptutor/capabilities/subagent/binding.py :: connection_for_turn`
-  * `deeptutor/services/subagent/registry.py :: get_backend`
-
-### Windows Launch and CLI App Install
-Launch and install share platform path helpers so the interpreter used for installation is the one used at runtime.
-* **Plain-English Walkthrough:** The launcher uses explicit creation flags; the installer resolves one environment and one executable path per app.
-* **Code Anchors:**
-  * `deeptutor/runtime/launcher.py :: _launch_detached`
-  * `deeptutor/services/cli_apps/installer.py :: _steps`
-  * `deeptutor/services/cli_apps/paths.py :: interpreter_path`
 
 ### Workspace and Skill Loading
 A workspace scopes resources, skills, and knowledge while sharing settings and subagents with the other workspace.

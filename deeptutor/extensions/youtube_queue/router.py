@@ -25,7 +25,12 @@ from deeptutor.extensions.youtube_queue.extractor import (
 from deeptutor.video_learning.service import TimedMediaError, parse_youtube_url
 
 if TYPE_CHECKING:
-    from fastapi import APIRouter, FastAPI
+    from fastapi import APIRouter, FastAPI, Request
+else:
+    try:
+        from fastapi import Request
+    except ImportError:  # pragma: no cover
+        Request = Any  # type: ignore[assignment,misc]
 
 logger = logging.getLogger(__name__)
 
@@ -227,7 +232,7 @@ def create_youtube_queue_router(
     export_func: ExportFunc | None = None,
 ) -> APIRouter:
     """Create the ``/api/pentagram/youtube`` router."""
-    from fastapi import APIRouter, HTTPException, Request
+    from fastapi import APIRouter, HTTPException
 
     active_store = store or TransformationStore()
     active_ledger = ledger or YouTubeQueueLedger(db_path=active_store.db_path)

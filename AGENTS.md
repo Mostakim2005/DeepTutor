@@ -12,7 +12,7 @@
 - **Doc Impact Check:** `python "%USERPROFILE%\.agent-framework\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
 
 ## 2. Repository Identity & Stack
-- **Project Name:** DeepTutor *(long-lived personal fork `v1.7.4` of `HKUDS/DeepTutor` — Apache-2.0 preserved; `origin` -> `Mostakim2005/DeepTutor`, pull-only `upstream` -> `HKUDS/DeepTutor`; never push to `upstream`)*
+- **Project Name:** DeepTutor *(long-lived personal fork `v1.7.7` of `HKUDS/DeepTutor` — Apache-2.0 preserved; `origin` -> `Mostakim2005/DeepTutor`, pull-only `upstream` -> `HKUDS/DeepTutor`; never push to `upstream`)*
 - **Verification Mode:** `GitHub-First (Remote Configured)`
 - **Runtime / Stack:** Python 3.11–3.14 (`pyproject.toml`, local `.venv` 3.12), Typer + FastAPI + uvicorn + WebSocket; Node.js 22 LTS + Next.js 16 + React 19 + TypeScript 5 + Electron 45 (`apps/desktop/`).
 - **Target OS / Output:** Windows x64 primary (`apps/desktop/` portable package).
@@ -27,7 +27,7 @@
 - **Structure & hygiene:** `python scripts/validate-repo.py` and `python scripts/check_workspace_hygiene.py`.
 
 ## 4. Repository Layout & Fork Code Separation
-- `deeptutor/`, `deeptutor_cli/` — Python backend & Typer CLI; `web/` — Next.js frontend; `apps/desktop/` — Electron shell; `packages/chat-engine/` — chat engine; `scripts/` — `doctor.py`, `configure_ai.py`, `validate-repo.py`, `report-ci-failure.py`; `docs/` — Plain Markdown suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `RUNBOOK.md`, `modules/implementation-plan.md`, `modules/export-engine.md`, `modules/runtime-internals.md`, `modules/fork-audit-history.md`, `modules/upstream-merge-history.md`); `docs-for-dev/` — upstream-owned handbook (never add fork notes there); `downloads/` — gitignored reference clones; `preview/` — temporary HTML previews only.
+- `deeptutor/`, `deeptutor_cli/` — Python backend & Typer CLI; `web/` — Next.js frontend; `apps/desktop/` — Electron shell; `packages/chat-engine/` — chat engine; `scripts/` — `doctor.py`, `configure_ai.py`, `validate-repo.py`, `report-ci-failure.py`; `docs/` — Plain Markdown suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `RUNBOOK.md`, `modules/implementation-plan.md`, `modules/unified-learning-harness-plan.md`, `modules/export-engine.md`, `modules/runtime-internals.md`, `modules/fork-audit-history.md`, `modules/upstream-merge-history.md`); `docs-for-dev/` — upstream-owned handbook (never add fork notes there); `downloads/` — gitignored reference clones; `preview/` — temporary HTML previews only.
 - **Four-Way Code Separation:** Zone 1 (Upstream DeepTutor Core via minimal `# [FORK-HOOK: ...]` seams), Zone 2 (Fork-native `pentagram/`, `export/`, custom subagents, Paradee TTS), Zone 3 (`_upstream/open_notebook/`, `_upstream/learnharness/` tracked via `UPSTREAM_PROVENANCE.json` — keep Zone 3 pure), Zone 4 (Custom adapters/SQLite/UI glue importing Zone 4 -> Zone 3 only).
 
 ## 5. Critical Trap Warnings

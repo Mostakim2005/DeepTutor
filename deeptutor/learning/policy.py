@@ -316,6 +316,7 @@ def next_objective(
     *,
     now: float | None = None,
     pending_session_id: str = "",
+    enforce_prerequisites: bool | None = None,
 ) -> NextStep:
     """Decide the next thing to work on. Order of precedence:
 
@@ -370,7 +371,18 @@ def next_objective(
                 forgetting_risk=task.forgetting_risk,
             )
 
+    from deeptutor.extensions.unified_harness.diagnostic import (  # [FORK-HOOK: unified_harness]
+        is_frontier_locked,
+    )
+    from deeptutor.extensions.unified_harness.enforcement import (  # [FORK-HOOK: unified_harness]
+        is_frontier_lock_enabled,
+    )
+
+    gate_prereqs = (
+        is_frontier_lock_enabled() if enforce_prerequisites is None else bool(enforce_prerequisites)
+    )
     deferred_fallback: NextStep | None = None
+    locked_fallback: NextStep | None = None
     for module in sorted(progress.modules, key=lambda m: m.order):
         for kp in module.knowledge_points:
             if is_mastered(progress, kp):
@@ -413,10 +425,16 @@ def next_objective(
                 if deferred_fallback is None:
                     deferred_fallback = step
                 continue
+            if gate_prereqs and is_frontier_locked(progress, kp):  # [FORK-HOOK: unified_harness]
+                if locked_fallback is None:
+                    locked_fallback = step
+                continue
             return step
 
     if deferred_fallback is not None:
         return deferred_fallback
+    if locked_fallback is not None:
+        return locked_fallback
 
     return NextStep(action="complete", reason="All objectives are mastered and no reviews are due.")
 

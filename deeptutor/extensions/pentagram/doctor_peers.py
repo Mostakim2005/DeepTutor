@@ -26,6 +26,7 @@ PENTAGRAM_PEERS: tuple[tuple[str, str, str], ...] = (
     ("cliProxyApi", "Pentagram: CLIProxyAPI", "http://127.0.0.1:8317"),
     ("ollama", "Pentagram: Ollama", "http://127.0.0.1:11434"),
     ("ankiConnect", "Pentagram: AnkiConnect", "http://127.0.0.1:8765"),
+    ("ankiPentagramBridge", "Pentagram: Anki Pentagram Bridge", "http://127.0.0.1:8766"),
     ("paradeeTts", "Pentagram: Paradee TTS", "http://127.0.0.1:8855"),
 )
 

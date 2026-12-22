@@ -6,7 +6,11 @@ from pathlib import Path
 
 from deeptutor.capabilities.mastery.loop import MasteryLoopCapability
 from deeptutor.core.context import UnifiedContext
-from deeptutor.extensions._upstream.learnharness import message_fingerprint
+from deeptutor.extensions._upstream.learnharness import (
+    is_failed_assistant,
+    message_fingerprint,
+    select_compaction_cut,
+)
 from deeptutor.extensions.diagnostic_dag import (
     DiagnosticDagEngine,
     DiagnosticDagStore,
@@ -130,3 +134,24 @@ def test_mastery_loop_diagnostic_dag_fork_hook() -> None:
     assert block.name == "diagnostic_dag_mode"
     assert "stage=measure" in block.content
     assert "probe_done" in block.content
+    assert "list_sessions" not in block.content
+    assert "list_propositions" not in block.content
+
+
+def test_compaction_skips_failed_and_aborted_assistant_turns() -> None:
+    assert is_failed_assistant({"role": "assistant", "stopReason": "error"}) is True
+    assert is_failed_assistant({"role": "assistant", "stop_reason": "aborted"}) is True
+    assert is_failed_assistant({"role": "assistant", "stopReason": "stop"}) is False
+    assert is_failed_assistant({"role": "user", "stopReason": "error"}) is False
+
+    messages = [
+        {"role": "user", "content": "a" * 400},
+        {"role": "assistant", "content": "b" * 400, "stopReason": "stop"},
+        {"role": "assistant", "content": "x" * 4000, "stopReason": "error"},
+        {"role": "assistant", "content": "y" * 4000, "stop_reason": "aborted"},
+        {"role": "user", "content": "c" * 400},
+    ]
+    # Failed/aborted assistant turns (indices 2, 3) must neither be selected as
+    # the cut index nor count toward keep_recent_tokens.
+    cut = select_compaction_cut(messages, keep_recent_tokens=150)
+    assert cut == 1

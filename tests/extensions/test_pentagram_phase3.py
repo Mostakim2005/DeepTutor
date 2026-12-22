@@ -147,6 +147,7 @@ def test_doctor_pentagram_peer_probes_non_destructive(monkeypatch, tmp_path: Pat
                         "cliProxyApi": {"url": f"http://127.0.0.1:{closed_port}"},
                         "ollama": {"url": f"http://127.0.0.1:{closed_port}"},
                         "ankiConnect": {"url": f"http://127.0.0.1:{closed_port}"},
+                        "ankiPentagramBridge": {"url": f"http://127.0.0.1:{closed_port}"},
                         "paradeeTts": {"url": f"http://127.0.0.1:{closed_port}"},
                     }
                 }
@@ -168,7 +169,7 @@ def test_doctor_pentagram_peer_probes_non_destructive(monkeypatch, tmp_path: Pat
             required: bool = True
 
         checks = build_pentagram_doctor_checks(_Check, timeout_s=0.2)
-        assert len(checks) == 6
+        assert len(checks) == 7
         by_key = {c.key: c for c in checks}
         assert by_key["pentagram_ragManager"].status == "pass"
         assert by_key["pentagram_ragManager"].required is False

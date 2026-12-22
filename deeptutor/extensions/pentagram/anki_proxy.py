@@ -1,9 +1,10 @@
-"""Server-side AnkiConnect (:8765) proxy, MathJax normalizer, and Practice Engine export.
+"""Server-side AnkiConnect (:8765) proxy, Anki Pentagram Bridge (:8766) client, and lapse pull-back.
 
-Routes flashcard pushes through FastAPI to ``http://127.0.0.1:8765`` so
-DeepTutor never needs to relax AnkiConnect's browser CORS allowlist. Every
-pushed card carries a deterministic ``xref_id``, a ``deeptutor://`` backlink,
-and Anki-compatible MathJax ``\\(...\\)`` / ``\\[...\\]`` delimiters.
+Routes flashcard pushes and lapse/leech pull-backs through FastAPI to
+``http://127.0.0.1:8765`` and ``http://127.0.0.1:8766`` so DeepTutor never needs
+to relax AnkiConnect's browser CORS allowlist. Every pushed card carries a
+deterministic ``xref_id``, a ``deeptutor://`` backlink, and Anki-compatible
+MathJax ``\\(...\\)`` / ``\\[...\\]`` delimiters.
 """
 
 from __future__ import annotations
@@ -13,15 +14,17 @@ import hashlib
 import json
 import logging
 import re
+import time
 from typing import Any
 import urllib.error
 import urllib.request
 
-from deeptutor.extensions.pentagram.registry import get_service_url
+from deeptutor.extensions.pentagram.registry import get_pentagram_token, get_service_url
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_ANKI_CONNECT_URL = "http://127.0.0.1:8765"
+DEFAULT_ANKI_BRIDGE_URL = "http://127.0.0.1:8766"
 ANKI_CONNECT_VERSION = 6
 
 _DISPLAY_MATH_RE = re.compile(r"(?<!\\)\$\$(.+?)(?<!\\)\$\$", re.DOTALL)
@@ -215,9 +218,348 @@ class AnkiConnectClient:
             "error": None,
         }
 
+    async def fetch_lapsed_cards(
+        self,
+        *,
+        min_lapses: int = 1,
+        include_leeches: bool = True,
+        query: str | None = None,
+    ) -> dict[str, Any]:
+        """Pull lapsed / leech DeepTutor-tagged cards from AnkiConnect (:8765)."""
+        search_query = query or "(tag:deeptutor OR tag:DeepTutor OR tag:xref::*)"
+        try:
+            note_ids = await asyncio.to_thread(
+                self.invoke_sync, "findNotes", {"query": search_query}
+            )
+            if not isinstance(note_ids, list) or not note_ids:
+                return {"reachable": True, "cards": [], "error": None}
+            notes_info = await asyncio.to_thread(
+                self.invoke_sync, "notesInfo", {"notes": note_ids}
+            )
+            card_ids: list[int] = []
+            for note in notes_info if isinstance(notes_info, list) else []:
+                for cid in note.get("cards") or []:
+                    if isinstance(cid, int):
+                        card_ids.append(cid)
+            cards_info = (
+                await asyncio.to_thread(self.invoke_sync, "cardsInfo", {"cards": card_ids})
+                if card_ids
+                else []
+            )
+        except ConnectionError as exc:
+            return {"reachable": False, "cards": [], "error": str(exc)}
+        except Exception as exc:
+            return {"reachable": True, "cards": [], "error": str(exc)}
+
+        cards_by_id: dict[int, dict[str, Any]] = {}
+        for card in cards_info if isinstance(cards_info, list) else []:
+            if isinstance(card, dict) and isinstance(card.get("cardId"), int):
+                cards_by_id[card["cardId"]] = card
+
+        lapsed: list[dict[str, Any]] = []
+        for note in notes_info if isinstance(notes_info, list) else []:
+            if not isinstance(note, dict):
+                continue
+            note_id = int(note.get("noteId") or 0)
+            tags = [str(t).strip() for t in (note.get("tags") or []) if str(t).strip()]
+            is_leech = any(t.lower() == "leech" for t in tags)
+            max_lapses = 0
+            best_reps = 0
+            deck_name = ""
+            for cid in note.get("cards") or []:
+                cinfo = cards_by_id.get(cid)
+                if not cinfo:
+                    continue
+                lapses = int(cinfo.get("lapses") or 0)
+                if lapses >= max_lapses:
+                    max_lapses = lapses
+                    best_reps = int(cinfo.get("reps") or 0)
+                    deck_name = str(cinfo.get("deckName") or "")
+
+            if max_lapses < max(0, int(min_lapses)) and not (include_leeches and is_leech):
+                continue
+
+            xref_id = ""
+            kp_id = ""
+            for tag in tags:
+                low = tag.lower()
+                if low.startswith("xref::") and not xref_id:
+                    xref_id = tag[6:].strip()
+                elif low.startswith("kp::") and not kp_id:
+                    kp_id = tag[4:].strip()
+
+            fields = note.get("fields") or {}
+            pe_raw = ""
+            if isinstance(fields, dict):
+                pe_field = fields.get("PE_Meta")
+                if isinstance(pe_field, dict):
+                    pe_raw = str(pe_field.get("value") or "")
+                elif isinstance(pe_field, str):
+                    pe_raw = pe_field
+            if pe_raw and not xref_id:
+                cleaned = re.sub(r"<[^>]+>", "", pe_raw).strip()
+                try:
+                    pe_obj = json.loads(cleaned)
+                    if isinstance(pe_obj, dict):
+                        xref_id = str(pe_obj.get("xrefId") or "").strip()
+                        if not kp_id:
+                            kp_id = str(pe_obj.get("kpId") or pe_obj.get("knowledgePointId") or "").strip()
+                except ValueError:
+                    pass
+
+            if not kp_id and xref_id:
+                match = re.search(r":kp:([A-Za-z0-9._-]+)", xref_id)
+                if match:
+                    kp_id = match.group(1)
+
+            lapsed.append(
+                {
+                    "note_id": note_id,
+                    "xref_id": xref_id,
+                    "knowledge_point_id": kp_id,
+                    "lapses": max_lapses,
+                    "reps": best_reps,
+                    "is_leech": is_leech,
+                    "deck_name": deck_name,
+                    "tags": tags,
+                    "deep_link": f"anki://note/{note_id}" if note_id else "",
+                }
+            )
+        return {"reachable": True, "cards": lapsed, "error": None}
+
+
+class AnkiPentagramBridgeClient:
+    """Pure-stdlib loopback HTTP client for Anki Pentagram Bridge (``127.0.0.1:8766``)."""
+
+    def __init__(self, url: str | None = None, *, token: str | None = None, timeout_s: float = 2.0) -> None:
+        resolved = (
+            url
+            or get_service_url("ankiPentagramBridge", DEFAULT_ANKI_BRIDGE_URL)
+            or DEFAULT_ANKI_BRIDGE_URL
+        )
+        self.url = resolved.rstrip("/")
+        self.token = (
+            token
+            if token is not None
+            else (get_pentagram_token("ankiPentagramBridge") or get_pentagram_token("deepTutor"))
+        )
+        self.timeout_s = timeout_s
+
+    def _headers(self, *, content_type: str | None = None) -> dict[str, str]:
+        headers = {"Accept": "application/json", "X-Pentagram-Client": "deepTutor"}
+        if content_type:
+            headers["Content-Type"] = content_type
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+            headers["X-Local-Token"] = self.token
+        return headers
+
+    def _request_sync(self, method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        req = urllib.request.Request(
+            f"{self.url}{path}",
+            data=data,
+            headers=self._headers(content_type="application/json" if data is not None else None),
+            method=method,
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+                parsed = json.loads(raw) if raw.strip() else {}
+                return parsed if isinstance(parsed, dict) else {"ok": True, "data": parsed}
+        except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as exc:
+            raise ConnectionError(f"Anki Pentagram Bridge unreachable at {self.url}{path}: {exc}") from exc
+
+    async def health(self) -> dict[str, Any]:
+        try:
+            res = await asyncio.to_thread(self._request_sync, "GET", "/health")
+            return {"reachable": True, "url": self.url, "bridge": res, "error": None}
+        except Exception as exc:
+            return {"reachable": False, "url": self.url, "bridge": None, "error": str(exc)}
+
+    async def flush_queue(self) -> dict[str, Any]:
+        try:
+            res = await asyncio.to_thread(self._request_sync, "POST", "/v1/queue/flush")
+            return {"flushed": True, "result": res, "error": None}
+        except Exception as exc:
+            return {"flushed": False, "result": None, "error": str(exc)}
+
+    async def open_note(self, note_id: int) -> dict[str, Any]:
+        return await asyncio.to_thread(self._request_sync, "POST", "/v1/open-note", {"noteId": int(note_id)})
+
+
+def _match_kp_in_progress(card: dict[str, Any], progress: Any) -> tuple[str, str] | None:
+    """Return ``(module_id, kp_id)`` when *card* maps to a KnowledgePoint in *progress*."""
+    hint = str(card.get("knowledge_point_id") or "").strip()
+    xref = str(card.get("xref_id") or "").strip()
+    for module in getattr(progress, "modules", ()):
+        for kp in getattr(module, "knowledge_points", ()):
+            if hint and kp.id == hint:
+                return module.id, kp.id
+            if xref and kp.id and kp.id in xref:
+                return module.id, kp.id
+    return None
+
+
+async def sync_anki_lapses(
+    *,
+    anki_client: AnkiConnectClient | None = None,
+    bridge_client: AnkiPentagramBridgeClient | None = None,
+    learning_store: Any = None,
+    path_id: str | None = None,
+    min_lapses: int = 1,
+    include_leeches: bool = True,
+    flush_bridge: bool = True,
+) -> dict[str, Any]:
+    """Flush ``:8766`` queue (best-effort), fetch lapsed/leech cards, and emit gap evidence."""
+    bridge_res: dict[str, Any] = {"flushed": False, "result": None, "error": None}
+    if flush_bridge:
+        bridge = bridge_client or AnkiPentagramBridgeClient()
+        bridge_res = await bridge.flush_queue()
+
+    client = anki_client or AnkiConnectClient()
+    fetched = await client.fetch_lapsed_cards(
+        min_lapses=min_lapses,
+        include_leeches=include_leeches,
+    )
+    lapsed_cards: list[dict[str, Any]] = fetched.get("cards") or []
+
+    evidence_added = 0
+    gap_concepts: list[str] = []
+    if learning_store is not None and lapsed_cards:
+        from deeptutor.learning.models import (
+            ErrorRecord,
+            ErrorType,
+            LearningEvidence,
+            RepetitionState,
+            ReviewTask,
+        )
+
+        target_paths = [path_id] if path_id else list(learning_store.list_all())
+        now = time.time()
+        for pid in target_paths:
+            try:
+                with learning_store.transaction(pid) as tx:
+                    progress = tx.progress
+                    existing_ev = {ev.evidence_id for ev in progress.learning_evidence if ev.evidence_id}
+                    existing_err_keys = {
+                        (err.question_id, err.knowledge_point_id)
+                        for err in progress.error_records
+                        if err.status in {"active", "retrying"}
+                    }
+                    changed_here = False
+                    for card in lapsed_cards:
+                        matched = _match_kp_in_progress(card, progress)
+                        if matched is None:
+                            continue
+                        mod_id, kp_id = matched
+                        note_id = int(card.get("note_id") or 0)
+                        lapses = int(card.get("lapses") or 0)
+                        is_leech = bool(card.get("is_leech"))
+                        ev_id = f"anki-lapse:{note_id}:{lapses}"
+                        q_id = f"anki-note-{note_id}"
+
+                        if ev_id not in existing_ev:
+                            progress.learning_evidence.append(
+                                LearningEvidence(
+                                    evidence_id=ev_id,
+                                    question_id=q_id,
+                                    knowledge_point_id=kp_id,
+                                    timestamp=now,
+                                    source="anki_lapse",
+                                    assessment_type="review",
+                                    result="incorrect",
+                                    quality=0.05 if is_leech else 0.15,
+                                    feedback=(
+                                        f"Anki {'leech' if is_leech else 'lapse'} pulled back "
+                                        f"(note_id={note_id}, lapses={lapses}, xref={card.get('xref_id') or '-'})"
+                                    ),
+                                )
+                            )
+                            existing_ev.add(ev_id)
+                            evidence_added += 1
+                            changed_here = True
+
+                        if (q_id, kp_id) not in existing_err_keys:
+                            progress.error_records.append(
+                                ErrorRecord(
+                                    id=f"err-anki-{note_id}-{kp_id}",
+                                    question_id=q_id,
+                                    knowledge_point_id=kp_id,
+                                    module_id=mod_id,
+                                    error_type=ErrorType.KNOWLEDGE_STRUCTURAL,
+                                    self_attribution="",
+                                    ai_confirmation=f"Flagged as gap from Anki ({'leech' if is_leech else f'{lapses} lapses'}).",
+                                    status="active",
+                                    created_at=now,
+                                )
+                            )
+                            existing_err_keys.add((q_id, kp_id))
+                            changed_here = True
+
+                        reason = "anki_leech" if is_leech else "anki_lapse"
+                        progress.stage_failure_notes[kp_id] = f"gap:{reason}:{note_id}"
+                        if kp_id not in gap_concepts:
+                            gap_concepts.append(kp_id)
+
+                        existing_task = next(
+                            (t for t in progress.review_queue if t.knowledge_point_id == kp_id),
+                            None,
+                        )
+                        if existing_task is not None:
+                            existing_task.due_at = min(existing_task.due_at, now)
+                            existing_task.reason = reason
+                            existing_task.evidence_source = "anki_lapse"
+                            existing_task.evidence_id = ev_id
+                            existing_task.priority = max(existing_task.priority, 10 if is_leech else 7)
+                        else:
+                            rep = progress.repetition_states.get(kp_id) or RepetitionState(
+                                next_review_at=now,
+                                lapse_count=max(1, lapses),
+                            )
+                            kp_type = progress.knowledge_types.get(kp_id)
+                            if kp_type is None:
+                                from deeptutor.learning.models import KnowledgeType
+
+                                kp_type = KnowledgeType.CONCEPT
+                            progress.review_queue.append(
+                                ReviewTask(
+                                    id=f"rev-anki-{note_id}-{kp_id}",
+                                    knowledge_point_id=kp_id,
+                                    knowledge_type=kp_type,
+                                    due_at=now,
+                                    priority=10 if is_leech else 7,
+                                    state=rep,
+                                    forgetting_risk=0.9 if is_leech else 0.75,
+                                    reason=reason,
+                                    evidence_source="anki_lapse",
+                                    evidence_id=ev_id,
+                                )
+                            )
+                        changed_here = True
+
+                    if changed_here:
+                        tx.emit(
+                            "anki.lapses_synced",
+                            {"count": evidence_added, "gap_concepts": gap_concepts},
+                        )
+            except KeyError:
+                logger.debug("Learning path %r not found during Anki lapse sync.", pid)
+
+    return {
+        "anki_reachable": bool(fetched.get("reachable")),
+        "anki_error": fetched.get("error"),
+        "bridge_flushed": bool(bridge_res.get("flushed")),
+        "bridge_error": bridge_res.get("error"),
+        "lapsed_count": len(lapsed_cards),
+        "lapsed_cards": lapsed_cards,
+        "evidence_added": evidence_added,
+        "gap_concepts": gap_concepts,
+    }
+
 
 def mount_pentagram_anki_routes(app: Any) -> bool:
-    """Mount ``/api/anki/status``, ``/api/anki/push``, and ``/api/anki/practice-bank``."""
+    """Mount ``/api/anki/{status,bridge-status,push,practice-bank,sync-lapses}``."""
     from fastapi import APIRouter
     from pydantic import BaseModel, Field
 
@@ -237,9 +579,19 @@ def mount_pentagram_anki_routes(app: Any) -> bool:
         tags: list[str] = Field(default_factory=list)
         cards: list[AnkiCardInput] = Field(default_factory=list)
 
+    class AnkiSyncLapsesRequest(BaseModel):
+        path_id: str | None = None
+        min_lapses: int = 1
+        include_leeches: bool = True
+        flush_bridge: bool = True
+
     @router.get("/status")
     async def anki_status() -> dict[str, Any]:
         return await AnkiConnectClient().status()
+
+    @router.get("/bridge-status")
+    async def anki_bridge_status() -> dict[str, Any]:
+        return await AnkiPentagramBridgeClient().health()
 
     @router.post("/push")
     async def anki_push(request: AnkiPushRequest) -> dict[str, Any]:
@@ -259,6 +611,18 @@ def mount_pentagram_anki_routes(app: Any) -> bool:
             deck_name=request.deck_name,
             source_kind=request.source_kind,
             source_id=request.source_id,
+        )
+
+    @router.post("/sync-lapses")
+    async def anki_sync_lapses(request: AnkiSyncLapsesRequest) -> dict[str, Any]:
+        from deeptutor.learning.storage import LearningStore
+
+        return await sync_anki_lapses(
+            learning_store=LearningStore(),
+            path_id=request.path_id,
+            min_lapses=request.min_lapses,
+            include_leeches=request.include_leeches,
+            flush_bridge=request.flush_bridge,
         )
 
     app.include_router(router)

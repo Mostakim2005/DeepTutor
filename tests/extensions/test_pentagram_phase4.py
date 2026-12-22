@@ -145,3 +145,146 @@ def test_anki_connect_proxy_http_roundtrip_and_offline_fallback() -> None:
     assert offline_push["pushed"] == 0
     assert "#separator:tab" in offline_push["offline_tsv"]
     assert "deeptutor://quiz/q-42" in offline_push["offline_tsv"]
+
+
+def test_anki_lapse_pullback_and_bridge_flush(tmp_path) -> None:
+    from deeptutor.extensions.pentagram.anki_proxy import (
+        AnkiPentagramBridgeClient,
+        sync_anki_lapses,
+    )
+    from deeptutor.learning.models import (
+        KnowledgePoint,
+        KnowledgeType,
+        LearningModule,
+        LearningProgress,
+    )
+    from deeptutor.learning.storage import LearningStore
+
+    bridge_calls: list[str] = []
+
+    class _BridgeStub(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+        def do_GET(self) -> None:  # noqa: N802
+            bridge_calls.append(f"GET {self.path}")
+            body = json.dumps({"ok": True, "service": "anki-pentagram-bridge"}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self) -> None:  # noqa: N802
+            bridge_calls.append(f"POST {self.path}")
+            body = json.dumps({"ok": True, "flushed": 2}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    class _AnkiLapseStub(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+        def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0"))
+            req = json.loads(self.rfile.read(length).decode("utf-8"))
+            action = req["action"]
+            if action == "findNotes":
+                result: Any = [901, 902]
+            elif action == "notesInfo":
+                result = [
+                    {
+                        "noteId": 901,
+                        "tags": ["deeptutor", "xref::deeptutor:kp:kcl_node#c1", "leech"],
+                        "cards": [701],
+                        "fields": {"PE_Meta": {"value": ""}},
+                    },
+                    {
+                        "noteId": 902,
+                        "tags": ["deeptutor", "xref::deeptutor:kp:ohms_law#c1"],
+                        "cards": [702],
+                        "fields": {"PE_Meta": {"value": ""}},
+                    },
+                ]
+            elif action == "cardsInfo":
+                result = [
+                    {"cardId": 701, "lapses": 4, "reps": 10, "deckName": "EE::Circuits"},
+                    {"cardId": 702, "lapses": 0, "reps": 5, "deckName": "EE::Circuits"},
+                ]
+            else:
+                result = None
+            body = json.dumps({"result": result, "error": None}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    bridge_srv = ThreadingHTTPServer(("127.0.0.1", 0), _BridgeStub)
+    anki_srv = ThreadingHTTPServer(("127.0.0.1", 0), _AnkiLapseStub)
+    threading.Thread(target=bridge_srv.serve_forever, daemon=True).start()
+    threading.Thread(target=anki_srv.serve_forever, daemon=True).start()
+
+    try:
+        store = LearningStore(root=tmp_path / "learning")
+        store.save(
+            LearningProgress(
+                book_id="circuits-101",
+                modules=[
+                    LearningModule(
+                        id="m1",
+                        name="DC Circuits",
+                        order=1,
+                        knowledge_points=[
+                            KnowledgePoint(
+                                id="kcl_node",
+                                name="KCL",
+                                type=KnowledgeType.CONCEPT,
+                                module_id="m1",
+                            )
+                        ],
+                    )
+                ],
+            )
+        )
+
+        bridge = AnkiPentagramBridgeClient(f"http://127.0.0.1:{bridge_srv.server_port}", token="tok")
+        anki = AnkiConnectClient(f"http://127.0.0.1:{anki_srv.server_port}")
+        res = asyncio.run(
+            sync_anki_lapses(
+                anki_client=anki,
+                bridge_client=bridge,
+                learning_store=store,
+                path_id="circuits-101",
+            )
+        )
+        assert res["bridge_flushed"] is True
+        assert res["lapsed_count"] == 1
+        assert res["evidence_added"] == 1
+        assert res["gap_concepts"] == ["kcl_node"]
+        assert "POST /v1/queue/flush" in bridge_calls
+
+        # Idempotent on repeated sync
+        res2 = asyncio.run(
+            sync_anki_lapses(
+                anki_client=anki,
+                bridge_client=bridge,
+                learning_store=store,
+                path_id="circuits-101",
+            )
+        )
+        assert res2["evidence_added"] == 0
+
+        loaded = store.load("circuits-101")
+        assert loaded is not None
+        assert any(ev.source == "anki_lapse" and ev.knowledge_point_id == "kcl_node" for ev in loaded.learning_evidence)
+        assert any(t.reason == "anki_leech" for t in loaded.review_queue)
+        assert loaded.stage_failure_notes["kcl_node"].startswith("gap:anki_leech:")
+    finally:
+        bridge_srv.shutdown()
+        bridge_srv.server_close()
+        anki_srv.shutdown()
+        anki_srv.server_close()

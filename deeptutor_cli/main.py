@@ -72,6 +72,11 @@ register_init(app)
 module_app = typer.Typer(help="Install, remove and inspect optional modules.")
 app.add_typer(module_app, name="module")
 register_module(module_app)
+from .pentagram_cmd import register as register_pentagram  # [FORK-HOOK: pentagram]
+
+pentagram_app = typer.Typer(help="Pentagram study snapshots and Anki lapse sync.")  # [FORK-HOOK: pentagram]
+app.add_typer(pentagram_app, name="pentagram")  # [FORK-HOOK: pentagram]
+register_pentagram(pentagram_app)  # [FORK-HOOK: pentagram]
 
 
 @app.command("run")
