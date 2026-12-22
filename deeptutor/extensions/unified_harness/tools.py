@@ -6,12 +6,6 @@ import json
 import time
 from typing import Any
 
-from deeptutor.capabilities.mastery.mode import (
-    OUTLINE,
-    PROBE,
-    tool_is_allowed,
-    wrong_mode_message,
-)
 from deeptutor.core.tool_protocol import BaseTool, ToolDefinition, ToolParameter, ToolResult
 from deeptutor.extensions._upstream.learnharness import (
     CoverageEntry,
@@ -22,6 +16,9 @@ from deeptutor.extensions.unified_harness.projection import (
     apply_mermaid_plan_to_progress,
     progress_to_dag_view,
 )
+
+PROBE = "probe"
+OUTLINE = "outline"
 
 UNIFIED_HARNESS_TOOL_NAMES: tuple[str, ...] = (
     "dag_probe_step",
@@ -42,6 +39,8 @@ def _resolve_path_id(kwargs: dict[str, Any]) -> str:
 
 
 def _check_mode(tool_name: str, kwargs: dict[str, Any]) -> ToolResult | None:
+    from deeptutor.capabilities.mastery.mode import tool_is_allowed, wrong_mode_message
+
     mode = kwargs.get("_mastery_session_mode")
     if not tool_is_allowed(tool_name, mode):
         return ToolResult(success=False, content=wrong_mode_message(tool_name, mode))

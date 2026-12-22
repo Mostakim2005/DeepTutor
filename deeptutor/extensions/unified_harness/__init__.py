@@ -27,6 +27,12 @@ from deeptutor.extensions.unified_harness.interleaver import (
     build_error_remediation_drill,
     build_interleaved_batch,
 )
+from deeptutor.extensions.unified_harness.learner_model import (
+    LearnerModelStore,
+    build_learner_model_snapshot,
+    create_learner_model_router,
+    mount_learner_model_routes,
+)
 from deeptutor.extensions.unified_harness.projection import (
     apply_mermaid_plan_to_progress,
     load_unified_dag_view,
@@ -56,11 +62,14 @@ __all__ = [
     "ENFORCEMENT_PRESETS",
     "FireRetentionScheduler",
     "KstDiagnosticSession",
+    "LearnerModelStore",
     "StemVerificationResult",
     "UNIFIED_HARNESS_TOOL_NAMES",
     "apply_mermaid_plan_to_progress",
     "build_error_remediation_drill",
     "build_interleaved_batch",
+    "build_learner_model_snapshot",
+    "create_learner_model_router",
     "create_learning_enforcement_router",
     "frontier_unlocked_nodes",
     "get_effective_enforcement_policy",
@@ -69,6 +78,7 @@ __all__ = [
     "load_enforcement_settings",
     "load_unified_dag_view",
     "maybe_compact_messages",
+    "mount_learner_model_routes",
     "mount_learning_enforcement_routes",
     "progress_to_dag_view",
     "save_enforcement_settings",

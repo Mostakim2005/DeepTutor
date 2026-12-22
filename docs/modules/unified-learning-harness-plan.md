@@ -14,7 +14,7 @@
 | **Batch 1** | `[x]` | Pentagram contract hardening & bidirectional spine (`Zettelkasten`, `personal_kg` staging, atomic writes, auth `Origin`/`Host` + `X-Local-Token`, `:8766` Anki lapse pull-back, Wave 2 snapshot ingest) | `deeptutor/extensions/pentagram/*`, `deeptutor/extensions/transformations/export_bridge.py`, `deeptutor/extensions/youtube_queue/*`, `tests/extensions/` | `pytest tests/extensions/`, `doctor.py --smoke`, `validate-repo.py` |
 | **Batch 2** | `[x]` | Unified runtime learning harness: merge LearnHarness tools & compaction into `MasteryLoopPipeline` + canonical `LearningProgress` via thin `# [FORK-HOOK]` seams | `deeptutor/extensions/unified_harness/` (Zone 4), thin hooks in `deeptutor/capabilities/mastery/*` & `deeptutor/agents/loop/agent_loop.py`, `web/features/diagnostic-dag/*` | `pytest tests/extensions/ tests/capabilities/test_mastery_*.py`, `web check:fast` *(CI — `node_modules` not installed locally)* |
 | **Batch 3** | `[x]` | Adaptive prerequisite diagnostic (KST-inspired pruning), FSRS + Fractional Implicit Repetition (FIRe-lite), configurable enforcement levels (0–3), interleaved review mixer, & sandbox STEM verification | `deeptutor/extensions/unified_harness/*`, thin hooks in `deeptutor/learning/policy.py` & `scheduler.py`, `data/user/settings/learning_enforcement.json`, `web/features/settings/sections/LearningEnforcementSection.tsx`, `web/features/unified-study/*` | `pytest tests/extensions/ deeptutor/learning/tests/`, `web check:fast` *(CI — `node_modules` not installed locally)* |
-| **Batch 4** | `[ ]` | Cross-capability learner model & proposition graph, active reading / incremental PDF extraction to Anki, concept-cluster pack sync, GaussBoard/Mermaid hooks, & Today's Study Queue home launcher | `deeptutor/extensions/unified_harness/learner_model.py`, `deeptutor/extensions/active_reading/`, `web/features/study-queue/`, `deeptutor/api/routers/` | Full Python + Web check suite, `validate-repo.py`, `check_workspace_hygiene.py` |
+| **Batch 4** | `[x]` | Cross-capability learner model & proposition graph, active reading / incremental PDF extraction to Anki, concept-cluster pack sync, GaussBoard/Mermaid hooks, & Today's Study Queue home launcher | `deeptutor/extensions/unified_harness/learner_model.py`, `deeptutor/extensions/active_reading/`, `deeptutor/extensions/pentagram/study_queue.py`, `web/features/study-queue/`, `deeptutor/api/main.py` | Full Python + Web CI checks, `validate-repo.py`, `check_workspace_hygiene.py` |
 
 ---
 
@@ -167,10 +167,10 @@ flowchart TB
   - **Today's Study Queue Home Launcher (`web/features/study-queue/` + `GET /api/pentagram/study-queue`):**
     - Single compact launcher strip at the top of DeepTutor's home screen aggregating: (1) Active prerequisite frontier node, (2) Overdue FSRS reviews & Anki mobile leeches (`:8766`), (3) Untriaged YouTube queue items, (4) Stale concept clusters, and a **1-click "Start 20-Min Active Session"** button.
 * **Checklist:**
-  - [ ] Implement `learner_model.py` (propositions, misconceptions, staleness, preferred analogies) and wire read/write hooks into non-mastery capabilities.
-  - [ ] Implement `deeptutor/extensions/active_reading/` (PDF cloze/occlusion -> AnkiConnect, incremental highlight queue, 3-question `personal_kg` promotion gate, GaussBoard/Mermaid deep-link helpers).
-  - [ ] Implement `GET /api/pentagram/study-queue` and `web/features/study-queue/TodayStudyQueue.tsx` with 1-click 20-minute active session launch.
-  - [ ] Run full repository verification and update `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and `docs/RUNBOOK.md`.
+  - [x] Implement `learner_model.py` (propositions, misconceptions, staleness, preferred analogies) and wire read/write hooks into non-mastery capabilities.
+  - [x] Implement `deeptutor/extensions/active_reading/` (PDF cloze/occlusion -> AnkiConnect, incremental highlight queue, 3-question `personal_kg` promotion gate, GaussBoard/Mermaid deep-link helpers).
+  - [x] Implement `GET /api/pentagram/study-queue` and `web/features/study-queue/TodayStudyQueue.tsx` with 1-click 20-minute active session launch.
+  - [x] Run full repository verification and update `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and `docs/RUNBOOK.md`.
 * **Verification:**
   - `.venv/Scripts/python.exe -m pytest -q`
   - `cd web && npm run check`

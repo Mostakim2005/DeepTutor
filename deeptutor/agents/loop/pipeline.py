@@ -567,6 +567,14 @@ class AgenticLoopPipeline:
         stable_blocks, self._runtime_snapshots = self._prompt_assembler.split_for_replay(
             self._last_prompt_blocks
         )
+        # [FORK-HOOK: unified_harness] Append-only cross-capability learner snapshot.
+        from deeptutor.extensions.unified_harness.learner_model import (
+            build_learner_model_snapshot,
+        )
+
+        learner_snapshot = build_learner_model_snapshot()
+        if learner_snapshot:
+            self._runtime_snapshots["learner_model_snapshot"] = learner_snapshot
         return self._prompt_assembler.render(
             stable_blocks,
             allow_user_override=not bool(context.metadata.get("reply_language_fixed")),

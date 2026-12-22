@@ -44,6 +44,9 @@ Milestone operations guide for `DeepTutor` (`v1.7.7+` personal fork) covering de
   * Diagnostic DAG (canonical `LearningProgress` projection + legacy read fallback): `/api/pentagram/diagnostic-dag/*`
   * Wave 2 Study Snapshots: `POST /api/pentagram/snapshots/ingest`, `GET /api/pentagram/snapshots`
   * Learning Enforcement Levels (0–3 + overrides): `GET`/`PUT /api/settings/learning-enforcement`
+  * Cross-Capability Learner Model: `GET /api/pentagram/learner-model/snapshot`, `POST /api/pentagram/learner-model/evidence`, `POST /api/pentagram/learner-model/propositions`
+  * Active Reading & Promotion Gate: `/api/pentagram/active-reading/{highlights,cloze-cards,image-occlusion,cluster-pack/export,cluster-pack/import,promote-staging-note,deep-links}`
+  * Today's Study Queue: `GET /api/pentagram/study-queue`
   * Server-Side AnkiConnect / Bridge Proxy: `/api/anki/status`, `/api/anki/bridge-status`, `/api/anki/push`, `/api/anki/practice-bank`, `/api/anki/sync-lapses`
   * Desktop Deep Links: `deeptutor://quiz/<id>`, `deeptutor://kb/<name>`, `deeptutor://session/<id>`
 * **Never Use `.env` for Runtime Config:** Application configuration belongs in `data/user/settings/`.

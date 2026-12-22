@@ -145,6 +145,30 @@ class YouTubeQueueLedger:
             )
             await conn.commit()
 
+    async def list_recent(self, *, limit: int = 20) -> list[dict[str, Any]]:
+        """List recent YouTube queue ledger entries for Today's Study Queue."""
+        await self.ensure_initialized()
+        async with self._connect() as conn:
+            cursor = await conn.execute(
+                "SELECT * FROM youtube_ingest_ledger ORDER BY updated_at DESC LIMIT ?",
+                (max(1, min(int(limit), 100)),),
+            )
+            rows = await cursor.fetchall()
+            return [
+                {
+                    "video_id": str(row["video_id"]),
+                    "url": str(row["url"]),
+                    "title": str(row["title"]),
+                    "transformation_name": str(row["transformation_name"]),
+                    "method": str(row["method"]),
+                    "insight_id": str(row["insight_id"]),
+                    "obsidian_uri": str(row["obsidian_uri"]),
+                    "rag_ingested": bool(row["rag_ingested"]),
+                    "updated_at": str(row["updated_at"]),
+                }
+                for row in rows
+            ]
+
 
 async def ingest_youtube_url(
     *,

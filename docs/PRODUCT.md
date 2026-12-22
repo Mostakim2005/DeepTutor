@@ -132,6 +132,11 @@ Receives YouTube URLs or watch-queue batches over loopback HTTP from `Web Clippe
 * **Verified By:** `tests/extensions/test_youtube_queue_phase_b.py :: test_extractor_captioned_and_whisper_fallback`, `tests/extensions/test_youtube_queue_phase_b.py :: test_ingest_idempotency_by_video_id`
 * **User Intention:** Read a timestamped summary before watching a long video, jump straight to high-signal `?t=` segments, and automatically compound takeaways into Obsidian `Zettelkasten` and `RAG Manager`.
 
+### Unified Learning Harness And Pentagram Spine (Batches 1–4)
+Unifies LearnHarness (Zone 3b) directly onto canonical `LearningProgress` behind thin `# [FORK-HOOK: unified_harness]` seams, enforces Pentagram loopback/staging contracts (`Zettelkasten` `DeepTutor/Staging/`, `X-Local-Token` + Host/Origin guards, `:8766` Anki lapse pull-back, Wave 2 study snapshots), adds configurable active-learning enforcement levels (0–3), KST-inspired binary-search prerequisite diagnostics, FIRe-lite FSRS, interleaved practice mixing, sandbox STEM verification, cross-capability learner snapshots, active-reading cloze/occlusion + 3-question `personal_kg` promotion gate, and Today's Study Queue (`GET /api/pentagram/study-queue`).
+* **Verified By:** `tests/extensions/test_unified_harness_batch2.py :: test_probe_mode_gating_and_e2e_tool_flow`, `tests/extensions/test_unified_harness_batch3.py :: test_kst_binary_search_diagnostic_and_frontier_gating`, `tests/extensions/test_unified_harness_batch4.py :: test_study_queue_aggregates_frontier_due_stale_and_20min_plan`
+* **User Intention:** Keep one canonical learner state across mastery, chat, solve, research, reading, Anki, and Obsidian with configurable rigor and zero split-brain databases.
+
 ### RAG Manager Concept Graph Retrieval
 Extends DeepTutor's retrieval-only `RagManagerPipeline` (`deeptutor/extensions/pentagram/rag_manager.py :: RagManagerPipeline`) to consume `RAG Manager`'s centralized LightRAG + Learning-Ontology + HippoRAG (Personalized PageRank) + optional RAPTOR summary graph and `xref_edges` over `POST http://127.0.0.1:27130/retrieve` (`hybrid`, `graph`, `associative`, `summary` modes plus `cluster` and `domain` filters) with zero local index duplication.
 * **Verified By:** `tests/extensions/test_pentagram_phase2.py :: test_rag_manager_pipeline_search_and_provenance`

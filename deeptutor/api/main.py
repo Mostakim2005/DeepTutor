@@ -562,6 +562,19 @@ from deeptutor.extensions.unified_harness.enforcement import (
 )
 
 mount_learning_enforcement_routes(app)  # [FORK-HOOK: unified_harness]
+from deeptutor.extensions.active_reading.router import (
+    mount_active_reading_routes,  # [FORK-HOOK: unified_harness]
+)
+from deeptutor.extensions.pentagram.study_queue import (
+    mount_study_queue_routes,  # [FORK-HOOK: pentagram]
+)
+from deeptutor.extensions.unified_harness.learner_model import (
+    mount_learner_model_routes,  # [FORK-HOOK: unified_harness]
+)
+
+mount_learner_model_routes(app)  # [FORK-HOOK: unified_harness]
+mount_active_reading_routes(app)  # [FORK-HOOK: unified_harness]
+mount_study_queue_routes(app)  # [FORK-HOOK: pentagram]
 
 
 @app.get("/")
