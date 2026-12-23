@@ -46,12 +46,8 @@ def _is_cut_candidate(message: Mapping[str, Any]) -> bool:
 
 def is_compaction_marker(message: Mapping[str, Any]) -> bool:
     """Return True if ``message`` is a LearnHarness compaction marker."""
-    return (
-        message.get("role") == "custom"
-        and (
-            message.get("customType") == "compaction"
-            or message.get("custom_type") == "compaction"
-        )
+    return message.get("role") == "custom" and (
+        message.get("customType") == "compaction" or message.get("custom_type") == "compaction"
     )
 
 

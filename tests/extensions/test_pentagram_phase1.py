@@ -137,7 +137,9 @@ def _asgi_get(
     path: str,
     headers: dict[str, str] | None = None,
 ) -> int:
-    raw_headers = [(k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in (headers or {}).items()]
+    raw_headers = [
+        (k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in (headers or {}).items()
+    ]
     scope = {
         "type": "http",
         "method": "GET",
@@ -178,7 +180,9 @@ def test_pentagram_auth_scoped_mode(monkeypatch, tmp_path: Path) -> None:
     assert _asgi_get(mw, "/api/pentagram/status") == 401
     assert _asgi_get(mw, "/api/ping", {"X-Pentagram-Client": "rag-manager"}) == 401
     assert _asgi_get(mw, "/api/pentagram/status", {"Authorization": "Bearer wrong"}) == 401
-    assert _asgi_get(mw, "/api/pentagram/status", {"Authorization": "Bearer pentagram-tok-1"}) == 200
+    assert (
+        _asgi_get(mw, "/api/pentagram/status", {"Authorization": "Bearer pentagram-tok-1"}) == 200
+    )
     assert (
         _asgi_get(
             mw,
@@ -220,7 +224,10 @@ def test_pentagram_auth_host_origin_and_local_token_guards(monkeypatch, tmp_path
     monkeypatch.delenv("DEEPTUTOR_ALLOW_LAN", raising=False)
 
     assert verify_pentagram_bearer(None, expected_token="abc", local_token_header="abc") is True
-    assert verify_pentagram_bearer("Basic wrong", expected_token="abc", local_token_header="abc") is True
+    assert (
+        verify_pentagram_bearer("Basic wrong", expected_token="abc", local_token_header="abc")
+        is True
+    )
     assert verify_pentagram_bearer(None, expected_token="abc", local_token_header="nope") is False
 
     mw = PentagramBearerMiddleware(_StubApp())
@@ -234,12 +241,10 @@ def test_pentagram_auth_host_origin_and_local_token_guards(monkeypatch, tmp_path
         )
         == 200
     )
-    # DNS rebinding Host rejected
+    # DNS rebinding Host rejected on all routes
     assert _asgi_get(mw, "/api/ping", {"Host": "evil.attacker.com:8001"}) == 403
-    # Non-loopback or null Origin rejected
-    assert _asgi_get(mw, "/api/ping", {"Origin": "https://evil.attacker.com"}) == 403
-    assert _asgi_get(mw, "/api/ping", {"Origin": "null"}) == 403
+    # Non-loopback or null Origin rejected on origin-guarded Pentagram routes
+    assert _asgi_get(mw, "/api/pentagram/status", {"Origin": "https://evil.attacker.com"}) == 403
+    assert _asgi_get(mw, "/api/pentagram/status", {"Origin": "null"}) == 403
     # X-Local-Token alias authenticates /api/pentagram/* routes
-    assert (
-        _asgi_get(mw, "/api/pentagram/status", {"X-Local-Token": "pentagram-tok-3"}) == 200
-    )
+    assert _asgi_get(mw, "/api/pentagram/status", {"X-Local-Token": "pentagram-tok-3"}) == 200

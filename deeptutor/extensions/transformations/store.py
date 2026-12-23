@@ -347,9 +347,7 @@ class TransformationStore:
     async def get_insight(self, insight_id: str) -> dict[str, Any] | None:
         await self.ensure_initialized()
         async with self._connect() as conn:
-            cursor = await conn.execute(
-                "SELECT * FROM source_insights WHERE id = ?", (insight_id,)
-            )
+            cursor = await conn.execute("SELECT * FROM source_insights WHERE id = ?", (insight_id,))
             row = await cursor.fetchone()
             return _row_to_insight(row) if row is not None else None
 
@@ -366,8 +364,6 @@ class TransformationStore:
     async def delete_insight(self, insight_id: str) -> bool:
         await self.ensure_initialized()
         async with self._connect() as conn:
-            cursor = await conn.execute(
-                "DELETE FROM source_insights WHERE id = ?", (insight_id,)
-            )
+            cursor = await conn.execute("DELETE FROM source_insights WHERE id = ?", (insight_id,))
             await conn.commit()
             return cursor.rowcount > 0

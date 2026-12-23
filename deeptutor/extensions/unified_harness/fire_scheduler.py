@@ -104,7 +104,15 @@ class FireRetentionScheduler(SpacedRepetitionScheduler):
         rating = _evidence_to_rating(evidence)
         fsrs_in: dict[str, Any] = {
             "fsrs_stability": max(0.1, float(state.stability)),
-            "fsrs_difficulty": max(1.0, min(10.0, float(state.difficulty) * 10.0 if state.difficulty <= 1.0 else float(state.difficulty))),
+            "fsrs_difficulty": max(
+                1.0,
+                min(
+                    10.0,
+                    float(state.difficulty) * 10.0
+                    if state.difficulty <= 1.0
+                    else float(state.difficulty),
+                ),
+            ),
             "review_count": int(state.review_count),
             "streak": int(state.consecutive_correct),
             "lapses": int(state.lapse_count),
@@ -135,7 +143,9 @@ class FireRetentionScheduler(SpacedRepetitionScheduler):
         now: float | None = None,
     ) -> dict[str, Any]:
         """Propagate FIRe-lite decaying credit upward on pass, or flag ancestors on fail."""
-        moment = float(evidence.timestamp if now is None else (now if now is not None else time.time()))
+        moment = float(
+            evidence.timestamp if now is None else (now if now is not None else time.time())
+        )
         ancestors = _ancestor_distances(progress, kp_id, max_depth=self.max_depth)
         credited: list[dict[str, Any]] = []
         flagged: list[dict[str, Any]] = []
@@ -150,7 +160,9 @@ class FireRetentionScheduler(SpacedRepetitionScheduler):
                 old_s = float(rep.stability)
                 rep.stability = round(old_s * boost, 4)
                 extra_days = (rep.stability - old_s) * 0.5
-                rep.next_review_at = max(rep.next_review_at, rep.next_review_at + extra_days * self._seconds_per_unit())
+                rep.next_review_at = max(
+                    rep.next_review_at, rep.next_review_at + extra_days * self._seconds_per_unit()
+                )
                 rep.retrievability = min(1.0, max(rep.retrievability, 0.9))
                 credited.append(
                     {

@@ -55,10 +55,34 @@ def _linear_dag_progress() -> LearningProgress:
                 order=0,
                 knowledge_points=[
                     KnowledgePoint(id="a", name="A", type=KnowledgeType.PROCEDURE, module_id="m1"),
-                    KnowledgePoint(id="b", name="B", type=KnowledgeType.PROCEDURE, module_id="m1", prerequisite_ids=["a"]),
-                    KnowledgePoint(id="c", name="C", type=KnowledgeType.PROCEDURE, module_id="m1", prerequisite_ids=["b"]),
-                    KnowledgePoint(id="d", name="D", type=KnowledgeType.PROCEDURE, module_id="m1", prerequisite_ids=["c"]),
-                    KnowledgePoint(id="e", name="E", type=KnowledgeType.PROCEDURE, module_id="m1", prerequisite_ids=["d"]),
+                    KnowledgePoint(
+                        id="b",
+                        name="B",
+                        type=KnowledgeType.PROCEDURE,
+                        module_id="m1",
+                        prerequisite_ids=["a"],
+                    ),
+                    KnowledgePoint(
+                        id="c",
+                        name="C",
+                        type=KnowledgeType.PROCEDURE,
+                        module_id="m1",
+                        prerequisite_ids=["b"],
+                    ),
+                    KnowledgePoint(
+                        id="d",
+                        name="D",
+                        type=KnowledgeType.PROCEDURE,
+                        module_id="m1",
+                        prerequisite_ids=["c"],
+                    ),
+                    KnowledgePoint(
+                        id="e",
+                        name="E",
+                        type=KnowledgeType.PROCEDURE,
+                        module_id="m1",
+                        prerequisite_ids=["d"],
+                    ),
                 ],
             )
         ],
@@ -152,7 +176,9 @@ def test_fire_scheduler_implicit_credit_and_recheck_flag() -> None:
         result="incorrect",
         quality=0.0,
     )
-    fail_out = fire.apply_evidence_with_fire(progress, "c", KnowledgeType.PROCEDURE, ev_fail, now=now + 100)
+    fail_out = fire.apply_evidence_with_fire(
+        progress, "c", KnowledgeType.PROCEDURE, ev_fail, now=now + 100
+    )
     flagged_ids = {item["kp_id"] for item in fail_out["propagation"]["flagged_for_recheck"]}
     assert {"a", "b"} <= flagged_ids
     assert progress.stage_failure_notes["b"] == "recheck:fire_from:c"

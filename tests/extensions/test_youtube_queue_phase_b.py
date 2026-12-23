@@ -27,7 +27,10 @@ def test_extractor_captioned_and_whisper_fallback() -> None:
 
     async def captioned(_url: str, _lang: str) -> Any:
         return SimpleNamespace(
-            metadata={"title": "Linear Algebra Lecture", "chapters": [{"title": "Intro", "start": 0}]},
+            metadata={
+                "title": "Linear Algebra Lecture",
+                "chapters": [{"title": "Intro", "start": 0}],
+            },
             cues=[{"start": 15, "text": "Vectors span spaces."}],
         )
 
@@ -53,7 +56,9 @@ def test_extractor_captioned_and_whisper_fallback() -> None:
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps({"transcript": "Whisper transcribed audio."}).encode("utf-8"))
+            self.wfile.write(
+                json.dumps({"transcript": "Whisper transcribed audio."}).encode("utf-8")
+            )
 
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return
@@ -62,6 +67,7 @@ def test_extractor_captioned_and_whisper_fallback() -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
+
         async def empty_captions(_url: str, _lang: str) -> Any:
             return SimpleNamespace(metadata={}, cues=[])
 
@@ -142,7 +148,9 @@ def test_youtube_queue_loopback_bearer_auth_http(tmp_path: Path, monkeypatch: An
     testclient = pytest.importorskip("fastapi.testclient")
 
     secrets_file = tmp_path / "secrets.json"
-    secrets_file.write_text(json.dumps({"tokens": {"deepTutor": "dt-secret-token"}}), encoding="utf-8")
+    secrets_file.write_text(
+        json.dumps({"tokens": {"deepTutor": "dt-secret-token"}}), encoding="utf-8"
+    )
     monkeypatch.setenv("PENTAGRAM_SECRETS_FILE", str(secrets_file))
     monkeypatch.setenv("DEEPTUTOR_PENTAGRAM_AUTH", "scoped")
 
@@ -176,13 +184,17 @@ def test_youtube_queue_loopback_bearer_auth_http(tmp_path: Path, monkeypatch: An
     )
     client = testclient.TestClient(app)
 
-    unauth = client.post("/api/pentagram/youtube/ingest", json={"url": "https://youtu.be/xyz987UVW12"})
+    unauth = client.post(
+        "/api/pentagram/youtube/ingest", json={"url": "https://youtu.be/xyz987UVW12"}
+    )
     assert unauth.status_code == 401
 
     ok = client.post(
         "/api/pentagram/youtube/queue",
         headers={"Authorization": "Bearer dt-secret-token"},
-        json={"urls": ["https://youtu.be/xyz987UVW12", "https://www.youtube.com/watch?v=xyz987UVW12"]},
+        json={
+            "urls": ["https://youtu.be/xyz987UVW12", "https://www.youtube.com/watch?v=xyz987UVW12"]
+        },
     )
     assert ok.status_code == 200
     body = ok.json()

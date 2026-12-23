@@ -65,7 +65,9 @@ def test_rag_manager_pipeline_search_and_provenance(monkeypatch, tmp_path: Path)
     monkeypatch.setenv(REGISTRY_ENV_VAR, str(reg_file))
     monkeypatch.delenv(SECRETS_ENV_VAR, raising=False)
 
-    cfg = config_from_entry({"collection": "nihon-vault", "cluster": "academic", "domain": "Physics"})
+    cfg = config_from_entry(
+        {"collection": "nihon-vault", "cluster": "academic", "domain": "Physics"}
+    )
     assert cfg.server_url == "http://127.0.0.1:27130"
     assert cfg.token == "rag-tok-123"
     assert cfg.collection == "nihon-vault"
@@ -96,7 +98,9 @@ def test_rag_manager_pipeline_search_and_provenance(monkeypatch, tmp_path: Path)
         def __init__(self, config: RagManagerConfig) -> None:
             self.config = config
 
-        async def retrieve(self, query: str, *, mode: str = "hybrid", top_k: int = 8) -> dict[str, Any]:
+        async def retrieve(
+            self, query: str, *, mode: str = "hybrid", top_k: int = 8
+        ) -> dict[str, Any]:
             assert self.config.token == "rag-tok-123"
             return {"content": content, "sources": sources}
 
@@ -280,7 +284,9 @@ def test_rag_manager_client_http_roundtrip() -> None:
     thread.start()
     try:
         client = RagManagerClient(RagManagerConfig(server_url=f"http://127.0.0.1:{port}"))
-        result = asyncio.run(client.retrieve("eigenvalues", cluster="academic", domain="Mathematics"))
+        result = asyncio.run(
+            client.retrieve("eigenvalues", cluster="academic", domain="Mathematics")
+        )
         assert "Match for eigenvalues" in result["content"]
         assert result["sources"][0]["xref_id"] == "rag:doc-1#c1"
         assert result["sources"][0]["cluster"] == "academic"

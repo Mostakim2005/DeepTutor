@@ -21,7 +21,9 @@ def register(pentagram_app: typer.Typer) -> None:
     @pentagram_app.command("ingest-snapshot")
     def ingest_snapshot(
         snapshot_path: Path = typer.Argument(..., help="Path to Markdown or JSON study snapshot."),
-        path_id: str | None = typer.Option(None, "--path-id", help="Optional LearningProgress path ID to sync."),
+        path_id: str | None = typer.Option(
+            None, "--path-id", help="Optional LearningProgress path ID to sync."
+        ),
         fmt: str = typer.Option("text", "--format", "-f", help="Output format: text | json."),
         json_flag: bool = typer.Option(False, "--json", help="Emit JSON output envelope."),
     ) -> None:
@@ -78,8 +80,12 @@ def register(pentagram_app: typer.Typer) -> None:
 
     @pentagram_app.command("sync-lapses")
     def sync_lapses(
-        path_id: str | None = typer.Option(None, "--path-id", help="Optional LearningProgress path ID."),
-        min_lapses: int = typer.Option(1, "--min-lapses", min=0, help="Minimum card lapses to pull back."),
+        path_id: str | None = typer.Option(
+            None, "--path-id", help="Optional LearningProgress path ID."
+        ),
+        min_lapses: int = typer.Option(
+            1, "--min-lapses", min=0, help="Minimum card lapses to pull back."
+        ),
         fmt: str = typer.Option("text", "--format", "-f", help="Output format: text | json."),
         json_flag: bool = typer.Option(False, "--json", help="Emit JSON output envelope."),
     ) -> None:

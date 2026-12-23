@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from deeptutor.capabilities.obsidian import vault as vault_ops
 from deeptutor.extensions.transformations.export_bridge import (
     _atomic_write_text,
     _try_live_obsidian_patch_frontmatter,
@@ -54,7 +53,12 @@ def promote_staging_note(
     gate = (
         evaluate_promotion_gate(answers)
         if gate_enabled
-        else {"passed": True, "answered_count": len(answers), "required_count": 0, "reason": "Gate disabled."}
+        else {
+            "passed": True,
+            "answered_count": len(answers),
+            "required_count": 0,
+            "reason": "Gate disabled.",
+        }
     )
     if not gate["passed"]:
         return {"promoted": False, "rel_path": rel_path, "gate": gate, "transport": "none"}
@@ -71,11 +75,25 @@ def promote_staging_note(
 
     resolved_vault = resolve_vault_dir(vault_dir)
     if resolved_vault is None:
-        return {"promoted": False, "rel_path": rel_path, "gate": gate, "transport": "none", "error": "Vault not found."}
+        return {
+            "promoted": False,
+            "rel_path": rel_path,
+            "gate": gate,
+            "transport": "none",
+            "error": "Vault not found.",
+        }
+
+    from deeptutor.capabilities.obsidian import vault as vault_ops
 
     target = vault_ops._safe_join(resolved_vault, rel_path)
     if not target.is_file():
-        return {"promoted": False, "rel_path": rel_path, "gate": gate, "transport": "none", "error": "Note not found."}
+        return {
+            "promoted": False,
+            "rel_path": rel_path,
+            "gate": gate,
+            "transport": "none",
+            "error": "Note not found.",
+        }
 
     fm, body = vault_ops.split_frontmatter(vault_ops._read_text_exact(target))
     fm.update(patch)

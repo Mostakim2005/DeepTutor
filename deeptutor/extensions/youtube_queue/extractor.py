@@ -17,7 +17,6 @@ import urllib.request
 
 from deeptutor.extensions.pentagram.rag_manager import DEFAULT_RAG_MANAGER_URL
 from deeptutor.extensions.pentagram.registry import get_pentagram_token, get_service_url
-from deeptutor.video_learning.service import parse_youtube_url, resolve_youtube_captions
 
 logger = logging.getLogger(__name__)
 
@@ -90,9 +89,7 @@ def _post_rag_whisper_sync(
     timeout_s: float = 30.0,
 ) -> str:
     endpoint = (
-        rag_url
-        or get_service_url("ragManager", DEFAULT_RAG_MANAGER_URL)
-        or DEFAULT_RAG_MANAGER_URL
+        rag_url or get_service_url("ragManager", DEFAULT_RAG_MANAGER_URL) or DEFAULT_RAG_MANAGER_URL
     ).rstrip("/") + "/v1/audio/transcribe"
     token = rag_token if rag_token is not None else get_pentagram_token("ragManager")
     headers = {
@@ -141,6 +138,8 @@ async def extract_youtube_transcript(
     whisper_func: WhisperFunc | None = None,
 ) -> ExtractedVideoTranscript:
     """Extract transcript & chapters from a YouTube URL with Whisper fallback."""
+    from deeptutor.video_learning.service import parse_youtube_url, resolve_youtube_captions
+
     parsed = parse_youtube_url(url)
     title = f"YouTube Video {parsed.video_id}"
     chapters: list[dict[str, Any]] = []

@@ -194,10 +194,7 @@ class TestCompaction:
         assert effective_compaction_threshold(128_000) == 128_000 - COMPACTION_RESERVE_TOKENS
         assert effective_compaction_threshold(1_000_000) == DEFAULT_COMPACTION_THRESHOLD_TOKENS
 
-        msgs = [
-            {"id": f"m{i}", "role": "user", "content": "a" * 400}
-            for i in range(10)
-        ]
+        msgs = [{"id": f"m{i}", "role": "user", "content": "a" * 400} for i in range(10)]
         cut = select_compaction_cut(msgs, keep_recent_tokens=250)
         assert cut == 7
 

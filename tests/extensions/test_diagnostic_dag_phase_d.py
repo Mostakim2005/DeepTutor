@@ -63,7 +63,7 @@ def test_stage_transitions_quiz_statuses_coverage_and_compaction(tmp_path: Path)
     state = engine.transition_stage(
         "ws-1",
         "plan",
-        mermaid_plan="graph TD\n    a[\"Base\"] --> b[\"Derived\"]\n",
+        mermaid_plan='graph TD\n    a["Base"] --> b["Derived"]\n',
     )
     assert state.stage == "plan"
 
@@ -89,7 +89,9 @@ def test_stage_transitions_quiz_statuses_coverage_and_compaction(tmp_path: Path)
     assert cov_after["uncovered_count"] == 0
 
     big_messages = [{"id": f"m{i}", "role": "user", "content": "x" * 4000} for i in range(10)]
-    compaction = engine.evaluate_compaction(big_messages, context_window=20_000, keep_recent_tokens=1_500)
+    compaction = engine.evaluate_compaction(
+        big_messages, context_window=20_000, keep_recent_tokens=1_500
+    )
     assert compaction["needs_compaction"] is True
     assert compaction["cut_index"] > 0
 
@@ -97,7 +99,7 @@ def test_stage_transitions_quiz_statuses_coverage_and_compaction(tmp_path: Path)
 def test_practice_fsrs_and_anki_bank_handoff(tmp_path: Path) -> None:
     store = DiagnosticDagStore(base_dir=tmp_path)
     engine = DiagnosticDagEngine(store)
-    engine.transition_stage("ws-2", "plan", mermaid_plan="graph TD\n    limits[\"Limits\"]\n")
+    engine.transition_stage("ws-2", "plan", mermaid_plan='graph TD\n    limits["Limits"]\n')
     engine.transition_stage("ws-2", "teach")
 
     result = engine.schedule_practice_review(

@@ -27,12 +27,7 @@ from deeptutor.extensions.diagnostic_dag.store import (
 from deeptutor.extensions.pentagram.anki_proxy import export_practice_engine_bank
 from deeptutor.extensions.pentagram.fsrs_scheduler import Rating, schedule_fsrs
 
-_PROMPTS_ROOT = (
-    Path(__file__).resolve().parents[1]
-    / "_upstream"
-    / "learnharness"
-    / "prompts"
-)
+_PROMPTS_ROOT = Path(__file__).resolve().parents[1] / "_upstream" / "learnharness" / "prompts"
 
 _STAGE_PROMPT_FILES: dict[DiagnosticStage, tuple[str, ...]] = {
     "measure": ("prober/10-probe-doctrine.md",),
@@ -74,7 +69,9 @@ def is_diagnostic_dag_context(context: UnifiedContext) -> bool:
 
 def _workspace_id_for_context(context: UnifiedContext) -> str:
     meta = context.metadata or {}
-    explicit = str(meta.get("diagnostic_dag_workspace_id") or meta.get("workspace_id") or "").strip()
+    explicit = str(
+        meta.get("diagnostic_dag_workspace_id") or meta.get("workspace_id") or ""
+    ).strip()
     if explicit:
         return explicit
     ws = getattr(context.runtime, "workspace", None)
@@ -112,9 +109,7 @@ class DiagnosticDagEngine:
                 for node in tree.nodes:
                     state.node_states.setdefault(node.id, "unmeasured")
             elif not state.plan.nodes:
-                raise ValueError(
-                    "Entering 'plan' stage requires a valid Mermaid 'graph TD' DAG."
-                )
+                raise ValueError("Entering 'plan' stage requires a valid Mermaid 'graph TD' DAG.")
 
         if target_stage in {"teach", "practice"} and not state.plan.nodes:
             raise ValueError(
@@ -163,8 +158,10 @@ class DiagnosticDagEngine:
         prev_fsrs = state.fsrs_states.get(node_id, {})
         next_fsrs = schedule_fsrs(prev_fsrs, rating, now)
         state.fsrs_states[node_id] = next_fsrs
-        state.node_states[node_id] = "gap" if rating == "again" else (
-            "verified" if rating in {"good", "easy"} else "in_progress"
+        state.node_states[node_id] = (
+            "gap"
+            if rating == "again"
+            else ("verified" if rating in {"good", "easy"} else "in_progress")
         )
         if state.stage == "teach":
             state.stage = "practice"
@@ -236,7 +233,11 @@ class DiagnosticDagEngine:
         tokens = estimate_context_tokens(messages)
         threshold = effective_compaction_threshold(context_window)
         needs_compaction = tokens >= threshold
-        cut = select_compaction_cut(messages, keep_recent_tokens=keep_recent_tokens) if needs_compaction else 0
+        cut = (
+            select_compaction_cut(messages, keep_recent_tokens=keep_recent_tokens)
+            if needs_compaction
+            else 0
+        )
         return {
             "estimated_tokens": tokens,
             "threshold": threshold,

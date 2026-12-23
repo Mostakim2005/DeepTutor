@@ -97,7 +97,9 @@ def extract_cloze_cards(
                 continue
             cloze_body = para[: m.start()] + f"{{{{c1::{term}}}}}" + para[m.end() :]
             card_idx = len(cards) + 1
-            card_xref = xref_id or build_xref_id("reading", f"{clean_source}-p{page_number}-par{p_idx}", card_idx, term)
+            card_xref = xref_id or build_xref_id(
+                "reading", f"{clean_source}-p{page_number}-par{p_idx}", card_idx, term
+            )
             citation = f"{clean_source}#p{page_number}:para{p_idx}"
             cards.append(
                 {
@@ -125,7 +127,9 @@ def build_image_occlusion_card(
 ) -> dict[str, Any]:
     """Build a normalized image-occlusion card payload with provenance metadata."""
     clean_source = (source_id or "source").strip()
-    resolved_xref = xref_id or build_xref_id("occlusion", f"{clean_source}-p{page_number}", 1, image_ref)
+    resolved_xref = xref_id or build_xref_id(
+        "occlusion", f"{clean_source}-p{page_number}", 1, image_ref
+    )
     normalized_masks = []
     for idx, mask in enumerate(masks, start=1):
         normalized_masks.append(
@@ -168,8 +172,12 @@ def export_cluster_pack(
         "highlights": list(highlights or []),
         "snapshots": list(snapshots or []),
         "deep_links": {
-            "gaussboard": [build_gaussboard_deeplink(bid) for bid in (gaussboard_ids or []) if bid.strip()],
-            "mermaid_manager": [build_mermaid_manager_deeplink(p) for p in (diagram_paths or []) if p.strip()],
+            "gaussboard": [
+                build_gaussboard_deeplink(bid) for bid in (gaussboard_ids or []) if bid.strip()
+            ],
+            "mermaid_manager": [
+                build_mermaid_manager_deeplink(p) for p in (diagram_paths or []) if p.strip()
+            ],
         },
     }
 
@@ -229,7 +237,9 @@ class HighlightQueueStore:
         if not clean_excerpt:
             raise ValueError("Highlight excerpt must not be empty.")
         hid = f"hl_{hashlib.sha256(f'{source_id}:{page_number}:{clean_excerpt}'.encode('utf-8')).hexdigest()[:12]}"
-        resolved_xref = xref_id or build_xref_id("highlight", source_id, max(1, page_number), clean_excerpt)
+        resolved_xref = xref_id or build_xref_id(
+            "highlight", source_id, max(1, page_number), clean_excerpt
+        )
         now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
         with self._connect() as conn:
             conn.execute(
@@ -242,7 +252,17 @@ class HighlightQueueStore:
                     note = excluded.note,
                     cluster_slug = excluded.cluster_slug
                 """,
-                (hid, source_id.strip(), max(1, int(page_number)), max(0, int(paragraph_index)), clean_excerpt, note.strip(), cluster_slug.strip(), resolved_xref, now),
+                (
+                    hid,
+                    source_id.strip(),
+                    max(1, int(page_number)),
+                    max(0, int(paragraph_index)),
+                    clean_excerpt,
+                    note.strip(),
+                    cluster_slug.strip(),
+                    resolved_xref,
+                    now,
+                ),
             )
             conn.commit()
             row = conn.execute("SELECT * FROM reading_highlights WHERE id = ?", (hid,)).fetchone()
@@ -283,7 +303,9 @@ class HighlightQueueStore:
 
     def export_pack_json(self, cluster_slug: str) -> str:
         return json.dumps(
-            export_cluster_pack(cluster_slug, highlights=self.list_highlights(cluster_slug=cluster_slug)),
+            export_cluster_pack(
+                cluster_slug, highlights=self.list_highlights(cluster_slug=cluster_slug)
+            ),
             indent=2,
             ensure_ascii=False,
         )

@@ -144,7 +144,9 @@ def schedule_fsrs(state: dict[str, Any], rating: Rating, now: float) -> dict[str
     }
 
 
-def replay_review_events(events: list[dict[str, Any]], initial_state: dict[str, Any] | None = None) -> dict[str, Any]:
+def replay_review_events(
+    events: list[dict[str, Any]], initial_state: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Replay historical ``review_events`` chronologically into an FSRS state."""
     state: dict[str, Any] = dict(initial_state or {})
     ordered = sorted(events, key=lambda e: float(e.get("reviewed_at") or e.get("timestamp") or 0.0))

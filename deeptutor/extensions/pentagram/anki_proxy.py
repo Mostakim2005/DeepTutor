@@ -19,6 +19,8 @@ from typing import Any
 import urllib.error
 import urllib.request
 
+from pydantic import BaseModel, Field
+
 from deeptutor.extensions.pentagram.registry import get_pentagram_token, get_service_url
 
 logger = logging.getLogger(__name__)
@@ -26,6 +28,30 @@ logger = logging.getLogger(__name__)
 DEFAULT_ANKI_CONNECT_URL = "http://127.0.0.1:8765"
 DEFAULT_ANKI_BRIDGE_URL = "http://127.0.0.1:8766"
 ANKI_CONNECT_VERSION = 6
+
+
+class AnkiCardInput(BaseModel):
+    front: str
+    back: str = ""
+    tags: list[str] = Field(default_factory=list)
+    xref_id: str = ""
+
+
+class AnkiPushRequest(BaseModel):
+    deck_name: str = "DeepTutor"
+    model_name: str = "Basic"
+    source_kind: str = "quiz"
+    source_id: str = ""
+    tags: list[str] = Field(default_factory=list)
+    cards: list[AnkiCardInput] = Field(default_factory=list)
+
+
+class AnkiSyncLapsesRequest(BaseModel):
+    path_id: str | None = None
+    min_lapses: int = 1
+    include_leeches: bool = True
+    flush_bridge: bool = True
+
 
 _DISPLAY_MATH_RE = re.compile(r"(?<!\\)\$\$(.+?)(?<!\\)\$\$", re.DOTALL)
 _INLINE_MATH_RE = re.compile(r"(?<!\\)\$(?!\$)(.+?)(?<!\\)\$")
@@ -60,8 +86,16 @@ def render_offline_anki_tsv(cards: list[dict[str, Any]]) -> str:
     """Render an offline tab-separated Anki import fallback when Anki is closed."""
     lines = ["#separator:tab", "#html:true", "#tags column:3"]
     for card in cards:
-        front = normalize_anki_mathjax(str(card.get("front") or "")).replace("\t", " ").replace("\n", "<br>")
-        back = normalize_anki_mathjax(str(card.get("back") or "")).replace("\t", " ").replace("\n", "<br>")
+        front = (
+            normalize_anki_mathjax(str(card.get("front") or ""))
+            .replace("\t", " ")
+            .replace("\n", "<br>")
+        )
+        back = (
+            normalize_anki_mathjax(str(card.get("back") or ""))
+            .replace("\t", " ")
+            .replace("\n", "<br>")
+        )
         tags = " ".join(str(t).strip() for t in (card.get("tags") or []) if str(t).strip())
         lines.append(f"{front}\t{back}\t{tags}")
     return "\n".join(lines) + "\n"
@@ -109,7 +143,11 @@ class AnkiConnectClient:
     """Pure-stdlib JSON-RPC client for local AnkiConnect (``127.0.0.1:8765``)."""
 
     def __init__(self, url: str | None = None, *, timeout_s: float = 4.0) -> None:
-        resolved = (url or get_service_url("ankiConnect", DEFAULT_ANKI_CONNECT_URL) or DEFAULT_ANKI_CONNECT_URL)
+        resolved = (
+            url
+            or get_service_url("ankiConnect", DEFAULT_ANKI_CONNECT_URL)
+            or DEFAULT_ANKI_CONNECT_URL
+        )
         self.url = resolved.rstrip("/")
         self.timeout_s = timeout_s
 
@@ -233,9 +271,7 @@ class AnkiConnectClient:
             )
             if not isinstance(note_ids, list) or not note_ids:
                 return {"reachable": True, "cards": [], "error": None}
-            notes_info = await asyncio.to_thread(
-                self.invoke_sync, "notesInfo", {"notes": note_ids}
-            )
+            notes_info = await asyncio.to_thread(self.invoke_sync, "notesInfo", {"notes": note_ids})
             card_ids: list[int] = []
             for note in notes_info if isinstance(notes_info, list) else []:
                 for cid in note.get("cards") or []:
@@ -303,7 +339,9 @@ class AnkiConnectClient:
                     if isinstance(pe_obj, dict):
                         xref_id = str(pe_obj.get("xrefId") or "").strip()
                         if not kp_id:
-                            kp_id = str(pe_obj.get("kpId") or pe_obj.get("knowledgePointId") or "").strip()
+                            kp_id = str(
+                                pe_obj.get("kpId") or pe_obj.get("knowledgePointId") or ""
+                            ).strip()
                 except ValueError:
                     pass
 
@@ -331,7 +369,9 @@ class AnkiConnectClient:
 class AnkiPentagramBridgeClient:
     """Pure-stdlib loopback HTTP client for Anki Pentagram Bridge (``127.0.0.1:8766``)."""
 
-    def __init__(self, url: str | None = None, *, token: str | None = None, timeout_s: float = 2.0) -> None:
+    def __init__(
+        self, url: str | None = None, *, token: str | None = None, timeout_s: float = 2.0
+    ) -> None:
         resolved = (
             url
             or get_service_url("ankiPentagramBridge", DEFAULT_ANKI_BRIDGE_URL)
@@ -354,7 +394,9 @@ class AnkiPentagramBridgeClient:
             headers["X-Local-Token"] = self.token
         return headers
 
-    def _request_sync(self, method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _request_sync(
+        self, method: str, path: str, body: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         req = urllib.request.Request(
             f"{self.url}{path}",
@@ -368,7 +410,9 @@ class AnkiPentagramBridgeClient:
                 parsed = json.loads(raw) if raw.strip() else {}
                 return parsed if isinstance(parsed, dict) else {"ok": True, "data": parsed}
         except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as exc:
-            raise ConnectionError(f"Anki Pentagram Bridge unreachable at {self.url}{path}: {exc}") from exc
+            raise ConnectionError(
+                f"Anki Pentagram Bridge unreachable at {self.url}{path}: {exc}"
+            ) from exc
 
     async def health(self) -> dict[str, Any]:
         try:
@@ -385,7 +429,9 @@ class AnkiPentagramBridgeClient:
             return {"flushed": False, "result": None, "error": str(exc)}
 
     async def open_note(self, note_id: int) -> dict[str, Any]:
-        return await asyncio.to_thread(self._request_sync, "POST", "/v1/open-note", {"noteId": int(note_id)})
+        return await asyncio.to_thread(
+            self._request_sync, "POST", "/v1/open-note", {"noteId": int(note_id)}
+        )
 
 
 def _match_kp_in_progress(card: dict[str, Any], progress: Any) -> tuple[str, str] | None:
@@ -441,7 +487,9 @@ async def sync_anki_lapses(
             try:
                 with learning_store.transaction(pid) as tx:
                     progress = tx.progress
-                    existing_ev = {ev.evidence_id for ev in progress.learning_evidence if ev.evidence_id}
+                    existing_ev = {
+                        ev.evidence_id for ev in progress.learning_evidence if ev.evidence_id
+                    }
                     existing_err_keys = {
                         (err.question_id, err.knowledge_point_id)
                         for err in progress.error_records
@@ -511,7 +559,9 @@ async def sync_anki_lapses(
                             existing_task.reason = reason
                             existing_task.evidence_source = "anki_lapse"
                             existing_task.evidence_id = ev_id
-                            existing_task.priority = max(existing_task.priority, 10 if is_leech else 7)
+                            existing_task.priority = max(
+                                existing_task.priority, 10 if is_leech else 7
+                            )
                         else:
                             rep = progress.repetition_states.get(kp_id) or RepetitionState(
                                 next_review_at=now,
@@ -561,29 +611,8 @@ async def sync_anki_lapses(
 def mount_pentagram_anki_routes(app: Any) -> bool:
     """Mount ``/api/anki/{status,bridge-status,push,practice-bank,sync-lapses}``."""
     from fastapi import APIRouter
-    from pydantic import BaseModel, Field
 
     router = APIRouter(prefix="/api/anki", tags=["pentagram-anki"])
-
-    class AnkiCardInput(BaseModel):
-        front: str
-        back: str = ""
-        tags: list[str] = Field(default_factory=list)
-        xref_id: str = ""
-
-    class AnkiPushRequest(BaseModel):
-        deck_name: str = "DeepTutor"
-        model_name: str = "Basic"
-        source_kind: str = "quiz"
-        source_id: str = ""
-        tags: list[str] = Field(default_factory=list)
-        cards: list[AnkiCardInput] = Field(default_factory=list)
-
-    class AnkiSyncLapsesRequest(BaseModel):
-        path_id: str | None = None
-        min_lapses: int = 1
-        include_leeches: bool = True
-        flush_bridge: bool = True
 
     @router.get("/status")
     async def anki_status() -> dict[str, Any]:

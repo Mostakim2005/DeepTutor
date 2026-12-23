@@ -121,7 +121,9 @@ def create_active_reading_router(
         snap_added = 0
         for snap in pack["snapshots"]:
             if isinstance(snap, dict):
-                snapshots.ingest({**snap, "cluster_slug": snap.get("cluster_slug") or pack["cluster_slug"]})
+                snapshots.ingest(
+                    {**snap, "cluster_slug": snap.get("cluster_slug") or pack["cluster_slug"]}
+                )
                 snap_added += 1
         return {
             "cluster_slug": pack["cluster_slug"],

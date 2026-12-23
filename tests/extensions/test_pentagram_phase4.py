@@ -33,7 +33,10 @@ def test_fsrs_schedule_and_replay_invariants() -> None:
     assert again["streak"] == 0
 
     hard = schedule({}, "hard", now)
-    assert schedule(hard, "good", now + DAY)["interval_days"] >= schedule(hard, "hard", now + DAY)["interval_days"]
+    assert (
+        schedule(hard, "good", now + DAY)["interval_days"]
+        >= schedule(hard, "hard", now + DAY)["interval_days"]
+    )
 
     replayed = replay_review_events(
         [
@@ -131,7 +134,9 @@ def test_anki_connect_proxy_http_roundtrip_and_offline_fallback() -> None:
         server.server_close()
 
     # Once AnkiConnect is closed, status degrades cleanly and push returns offline TSV fallback
-    offline_status = asyncio.run(AnkiConnectClient(f"http://127.0.0.1:{port}", timeout_s=0.3).status())
+    offline_status = asyncio.run(
+        AnkiConnectClient(f"http://127.0.0.1:{port}", timeout_s=0.3).status()
+    )
     assert offline_status["reachable"] is False
 
     offline_push = asyncio.run(
@@ -251,7 +256,9 @@ def test_anki_lapse_pullback_and_bridge_flush(tmp_path) -> None:
             )
         )
 
-        bridge = AnkiPentagramBridgeClient(f"http://127.0.0.1:{bridge_srv.server_port}", token="tok")
+        bridge = AnkiPentagramBridgeClient(
+            f"http://127.0.0.1:{bridge_srv.server_port}", token="tok"
+        )
         anki = AnkiConnectClient(f"http://127.0.0.1:{anki_srv.server_port}")
         res = asyncio.run(
             sync_anki_lapses(
@@ -280,7 +287,10 @@ def test_anki_lapse_pullback_and_bridge_flush(tmp_path) -> None:
 
         loaded = store.load("circuits-101")
         assert loaded is not None
-        assert any(ev.source == "anki_lapse" and ev.knowledge_point_id == "kcl_node" for ev in loaded.learning_evidence)
+        assert any(
+            ev.source == "anki_lapse" and ev.knowledge_point_id == "kcl_node"
+            for ev in loaded.learning_evidence
+        )
         assert any(t.reason == "anki_leech" for t in loaded.review_queue)
         assert loaded.stage_failure_notes["kcl_node"].startswith("gap:anki_leech:")
     finally:

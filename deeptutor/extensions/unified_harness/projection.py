@@ -259,7 +259,11 @@ def apply_mermaid_plan_to_progress(
     next_order = 0
     for mod in sorted(progress.modules, key=lambda m: m.order):
         if mod.id in grouped:
-            modules_out.append(mod.model_copy(update={"knowledge_points": grouped.pop(mod.id), "order": next_order}))
+            modules_out.append(
+                mod.model_copy(
+                    update={"knowledge_points": grouped.pop(mod.id), "order": next_order}
+                )
+            )
             next_order += 1
     for mod_id, kps in grouped.items():
         name = module_names[mod_id].name if mod_id in module_names else default_module_name

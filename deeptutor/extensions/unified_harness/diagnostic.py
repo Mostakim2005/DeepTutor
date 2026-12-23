@@ -114,7 +114,10 @@ class KstDiagnosticSession:
         order, prereqs, dependents = _build_dag_maps(progress)
         session = cls(node_order=order, prereqs=prereqs, dependents=dependents)
         for nid in order:
-            if progress.qualitative_mastery.get(nid) is True or float(progress.mastery_levels.get(nid, 0.0)) >= 0.85:
+            if (
+                progress.qualitative_mastery.get(nid) is True
+                or float(progress.mastery_levels.get(nid, 0.0)) >= 0.85
+            ):
                 session.states[nid] = "mastered"
             elif str(progress.stage_failure_notes.get(nid) or "").startswith("gap:"):
                 session.states[nid] = "gap"
@@ -129,7 +132,12 @@ class KstDiagnosticSession:
     def record_outcome(self, node_id: str, passed: bool) -> dict[str, Any]:
         """Update DAG belief state from one probe result and prune redundant branches."""
         if node_id not in self.states:
-            return {"node_id": node_id, "passed": passed, "inferred_mastered": [], "inferred_gaps": []}
+            return {
+                "node_id": node_id,
+                "passed": passed,
+                "inferred_mastered": [],
+                "inferred_gaps": [],
+            }
         self.probes_asked += 1
         inferred_mastered: list[str] = []
         inferred_gaps: list[str] = []
@@ -174,7 +182,9 @@ class KstDiagnosticSession:
 
     def floor_and_ceiling(self) -> dict[str, list[str]]:
         """Summarize highest mastered floor nodes and lowest gap ceiling nodes."""
-        mastered = {nid for nid, st in self.states.items() if st in {"mastered", "inferred_mastered"}}
+        mastered = {
+            nid for nid, st in self.states.items() if st in {"mastered", "inferred_mastered"}
+        }
         gaps = {nid for nid, st in self.states.items() if st in {"gap", "inferred_gap"}}
 
         floor = [

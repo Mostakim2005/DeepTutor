@@ -47,9 +47,7 @@ def test_speaker_presets_and_validation_for_1_to_4_speakers() -> None:
         pass
 
     try:
-        resolve_speaker_voice_map(
-            [SpeakerProfile("Host", "unknown_voice", "Bio", "Style")]
-        )
+        resolve_speaker_voice_map([SpeakerProfile("Host", "unknown_voice", "Bio", "Style")])
         raise AssertionError("Expected ValueError for unsupported Paradee voice")
     except ValueError:
         pass

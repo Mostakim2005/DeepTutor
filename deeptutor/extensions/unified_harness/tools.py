@@ -62,7 +62,9 @@ class DagProbeStepTool(BaseTool):
                 "LearningProgress and return the next diagnostic target."
             ),
             parameters=[
-                ToolParameter(name="knowledge_point_id", type="string", description="Target objective ID."),
+                ToolParameter(
+                    name="knowledge_point_id", type="string", description="Target objective ID."
+                ),
                 ToolParameter(
                     name="result",
                     type="string",
@@ -123,7 +125,10 @@ class DagProbeStepTool(BaseTool):
                 if kp_id in progress.knowledge_types:
                     from deeptutor.learning.models import KnowledgeType
 
-                    if progress.knowledge_types[kp_id] in {KnowledgeType.CONCEPT, KnowledgeType.DESIGN}:
+                    if progress.knowledge_types[kp_id] in {
+                        KnowledgeType.CONCEPT,
+                        KnowledgeType.DESIGN,
+                    }:
                         progress.qualitative_mastery[kp_id] = True
             tx.emit(
                 "unified_harness.probe_step",
@@ -207,9 +212,7 @@ class DagProbeDoneTool(BaseTool):
                 )
             tx.emit("unified_harness.probe_done", {"summary": summary[:300]})
             verified = sorted(
-                kp_id
-                for kp_id, score in progress.mastery_levels.items()
-                if float(score) >= 0.85
+                kp_id for kp_id, score in progress.mastery_levels.items() if float(score) >= 0.85
             )
             gaps = sorted(
                 kp_id

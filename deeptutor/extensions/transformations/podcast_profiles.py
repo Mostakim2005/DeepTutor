@@ -5,15 +5,10 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from jinja2 import Environment, FileSystemLoader
 
-from deeptutor.capabilities.audio_overview.pipeline import (
-    AudioOverviewScript,
-    ScriptSegment,
-    _render_audio,
-)
 from deeptutor.services.voice.adapters.paradee import (
     DEFAULT_PARADEE_BASE_URL,
     DEFAULT_PARADEE_MODEL,
@@ -23,17 +18,16 @@ from deeptutor.services.voice.base import VoiceProviderError
 from deeptutor.services.voice.config import TTSConfig
 from deeptutor.utils.json_parser import parse_json_response
 
+if TYPE_CHECKING:
+    from deeptutor.capabilities.audio_overview.pipeline import AudioOverviewScript
+
 CompleteFunc = Callable[[str, str], Awaitable[str]]
 SynthesizeSegmentFunc = Callable[[str, str], Awaitable[tuple[bytes, str]]]
 
 PARADEE_VOICE_IDS: tuple[str, ...] = ("af_heart", "am_puck", "bf_isabella", "bm_fable")
 
 _PODCAST_TEMPLATE_DIR = (
-    Path(__file__).resolve().parents[1]
-    / "_upstream"
-    / "open_notebook"
-    / "prompts"
-    / "podcast"
+    Path(__file__).resolve().parents[1] / "_upstream" / "open_notebook" / "prompts" / "podcast"
 )
 
 
@@ -175,6 +169,11 @@ def build_multi_speaker_script(
     raw_transcript_payload: str | dict[str, Any],
 ) -> AudioOverviewScript:
     """Parse Zone 3a transcript JSON and validate with ``AudioOverviewScript``."""
+    from deeptutor.capabilities.audio_overview.pipeline import (
+        AudioOverviewScript,
+        ScriptSegment,
+    )
+
     voice_map = resolve_speaker_voice_map(speakers)
     payload = (
         parse_json_response(raw_transcript_payload, fallback=None)
@@ -256,6 +255,8 @@ async def synthesize_multi_speaker_podcast(
 
     rendered_path: str | None = None
     if output_dir is not None:
+        from deeptutor.capabilities.audio_overview.pipeline import _render_audio
+
         out_dir = Path(output_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         audio_file = _render_audio(parts, out_dir, stem)

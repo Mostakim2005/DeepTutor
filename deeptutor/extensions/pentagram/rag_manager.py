@@ -151,7 +151,9 @@ class RagManagerClient:
         }
         if self.config.collection:
             payload["collection"] = self.config.collection
-        resolved_cluster = str(cluster if cluster is not None else (self.config.cluster or "")).strip()
+        resolved_cluster = str(
+            cluster if cluster is not None else (self.config.cluster or "")
+        ).strip()
         resolved_domain = str(domain if domain is not None else (self.config.domain or "")).strip()
         if resolved_cluster:
             payload["cluster"] = resolved_cluster

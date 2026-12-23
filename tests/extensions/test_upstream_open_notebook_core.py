@@ -10,11 +10,7 @@ from deeptutor.extensions._upstream.open_notebook import (
 )
 
 UPSTREAM_ROOT = (
-    Path(__file__).resolve().parents[2]
-    / "deeptutor"
-    / "extensions"
-    / "_upstream"
-    / "open_notebook"
+    Path(__file__).resolve().parents[2] / "deeptutor" / "extensions" / "_upstream" / "open_notebook"
 )
 
 

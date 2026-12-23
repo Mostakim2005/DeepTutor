@@ -55,7 +55,11 @@ def _safe_eval_arithmetic(expr: str) -> float:
     def _eval(node: ast.AST) -> float:
         if isinstance(node, ast.Expression):
             return _eval(node.body)
-        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        if (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, (int, float))
+            and not isinstance(node.value, bool)
+        ):
             return float(node.value)
         if isinstance(node, ast.BinOp) and type(node.op) in _SAFE_OPS:
             left = _eval(node.left)
@@ -105,7 +109,12 @@ def verify_math_answer(
         ok = diff == 0
         if not ok:
             try:
-                ok = math.isclose(float(sub_expr.evalf()), float(exp_expr.evalf()), rel_tol=rel_tol, abs_tol=abs_tol)
+                ok = math.isclose(
+                    float(sub_expr.evalf()),
+                    float(exp_expr.evalf()),
+                    rel_tol=rel_tol,
+                    abs_tol=abs_tol,
+                )
             except Exception:
                 ok = False
         return StemVerificationResult(
@@ -113,7 +122,9 @@ def verify_math_answer(
             method="sympy",
             submitted=sub,
             expected=exp,
-            detail="Symbolic match verified via SymPy." if ok else f"Difference simplifies to {diff}.",
+            detail="Symbolic match verified via SymPy."
+            if ok
+            else f"Difference simplifies to {diff}.",
             allow_verified_mastery=bool(ok),
         )
     except ImportError:
@@ -138,7 +149,9 @@ def verify_math_answer(
             method="ast_numeric",
             submitted=sub,
             expected=exp,
-            detail=f"Numeric match ({sub_val:.6g} ≈ {exp_val:.6g})." if ok else f"Expected {exp_val:.6g}, got {sub_val:.6g}.",
+            detail=f"Numeric match ({sub_val:.6g} ≈ {exp_val:.6g})."
+            if ok
+            else f"Expected {exp_val:.6g}, got {sub_val:.6g}.",
             allow_verified_mastery=ok,
         )
     except ValueError as exc:
@@ -189,7 +202,11 @@ async def verify_code_answer(
     req = ExecRequest.of_argv(["python", "-c", combined])
     res = await service.run(req)
     ok = res.ok and res.exit_code == 0
-    detail = "Sandbox verification passed." if ok else (res.error or res.stderr.strip() or f"Exit code {res.exit_code}")
+    detail = (
+        "Sandbox verification passed."
+        if ok
+        else (res.error or res.stderr.strip() or f"Exit code {res.exit_code}")
+    )
     return StemVerificationResult(
         verified=ok,
         method="sandbox_code",

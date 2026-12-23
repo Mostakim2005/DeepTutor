@@ -133,7 +133,9 @@ def test_export_bridge_writes_obsidian_disk_fallback_and_posts_rag(
         def do_POST(self) -> None:
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length).decode("utf-8"))
-            received.append({"path": self.path, "body": body, "auth": self.headers.get("Authorization")})
+            received.append(
+                {"path": self.path, "body": body, "auth": self.headers.get("Authorization")}
+            )
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()

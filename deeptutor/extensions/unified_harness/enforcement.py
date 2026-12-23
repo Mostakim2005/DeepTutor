@@ -188,7 +188,11 @@ def get_effective_enforcement_policy(
 
 def is_frontier_lock_enabled(*, settings_path: Path | str | None = None) -> bool:
     """Fast helper queried by ``policy.next_objective``."""
-    return bool(get_effective_enforcement_policy(settings_path=settings_path)["effective"]["frontier_prerequisite_lock"])
+    return bool(
+        get_effective_enforcement_policy(settings_path=settings_path)["effective"][
+            "frontier_prerequisite_lock"
+        ]
+    )
 
 
 def create_learning_enforcement_router(
@@ -217,5 +221,7 @@ def create_learning_enforcement_router(
 def mount_learning_enforcement_routes(app: FastAPI) -> bool:
     """Mount ``/api/settings/learning-enforcement`` on *app*."""
     app.include_router(create_learning_enforcement_router())
-    logger.info("Learning enforcement settings routes mounted at /api/settings/learning-enforcement")
+    logger.info(
+        "Learning enforcement settings routes mounted at /api/settings/learning-enforcement"
+    )
     return True

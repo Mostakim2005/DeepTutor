@@ -181,9 +181,15 @@ def create_diagnostic_dag_router(
                 score = (
                     0.95
                     if request.outcome == "verified"
-                    else (0.55 if request.outcome == "in_progress" else (0.15 if request.outcome == "gap" else 0.5))
+                    else (
+                        0.55
+                        if request.outcome == "in_progress"
+                        else (0.15 if request.outcome == "gap" else 0.5)
+                    )
                 )
-                result = "correct" if score >= 0.85 else ("partial" if score >= 0.45 else "incorrect")
+                result = (
+                    "correct" if score >= 0.85 else ("partial" if score >= 0.45 else "incorrect")
+                )
                 tx.progress.mastery_levels[request.node_id] = score
                 if tx.progress.knowledge_types.get(request.node_id) in {
                     KnowledgeType.CONCEPT,

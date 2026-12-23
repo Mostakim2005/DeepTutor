@@ -72,7 +72,11 @@ class MasteryLoopCapability:
     """
 
     name = "mastery"
-    owned_tools = (*MASTERY_TOOL_NAMES, *UNIFIED_HARNESS_TOOL_NAMES, "read_source")  # [FORK-HOOK: unified_harness]
+    owned_tools = (
+        *MASTERY_TOOL_NAMES,
+        *UNIFIED_HARNESS_TOOL_NAMES,
+        "read_source",
+    )  # [FORK-HOOK: unified_harness]
     # Declared to the dispatcher so a call that repoints the turn runs first
     # and the rest of the round lands on the new target. Every call in a round
     # is bound before any of them runs, so without this a ``mastery_switch`` +
@@ -86,7 +90,9 @@ class MasteryLoopCapability:
     # it", ``mastery_quiz`` still saw ``outline`` and was refused. The tutor
     # had already written the lead-in, the card never appeared, and the turn
     # carried on: one of the ways a question ends up answered in prose.
-    rebinding_tools = tuple(_PATH_BINDING_TOOLS | {"mastery_mode", "dag_probe_done"})  # [FORK-HOOK: unified_harness]
+    rebinding_tools = tuple(
+        _PATH_BINDING_TOOLS | {"mastery_mode", "dag_probe_done"}
+    )  # [FORK-HOOK: unified_harness]
 
     def is_active(self, context: UnifiedContext) -> bool:
         if context.metadata.get("mastery_mode"):

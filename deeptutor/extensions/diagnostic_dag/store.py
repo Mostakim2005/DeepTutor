@@ -42,9 +42,7 @@ def diagnostic_dag_path(
     """Resolve ``data/user/workspaces/<workspace_id>/diagnostic_dag.json``."""
     safe_ws = _safe_workspace_id(workspace_id)
     root = (
-        Path(base_dir)
-        if base_dir is not None
-        else get_path_service().user_data_dir / "workspaces"
+        Path(base_dir) if base_dir is not None else get_path_service().user_data_dir / "workspaces"
     )
     return root / safe_ws / "diagnostic_dag.json"
 
@@ -67,18 +65,13 @@ class DiagnosticDagState:
             "plan": {
                 "version": self.plan.version,
                 "nodes": [
-                    {"id": n.id, "title": n.title, "summary": n.summary}
-                    for n in self.plan.nodes
+                    {"id": n.id, "title": n.title, "summary": n.summary} for n in self.plan.nodes
                 ],
-                "edges": [
-                    {"from": e.from_id, "to": e.to_id}
-                    for e in self.plan.edges
-                ],
+                "edges": [{"from": e.from_id, "to": e.to_id} for e in self.plan.edges],
             },
             "quiz_events": list(self.quiz_events),
             "coverage_entries": [
-                {"chat_id": entry.chat_id, "fp": entry.fp}
-                for entry in self.coverage_entries
+                {"chat_id": entry.chat_id, "fp": entry.fp} for entry in self.coverage_entries
             ],
             "node_states": dict(self.node_states),
             "fsrs_states": dict(self.fsrs_states),
@@ -114,11 +107,7 @@ class DiagnosticDagState:
         if nodes:
             validate_plan_tree(tree)
 
-        quiz_events = [
-            dict(ev)
-            for ev in (data.get("quiz_events") or [])
-            if isinstance(ev, dict)
-        ]
+        quiz_events = [dict(ev) for ev in (data.get("quiz_events") or []) if isinstance(ev, dict)]
         coverage_entries = [
             CoverageEntry(
                 chat_id=str(c.get("chat_id") or ""),
@@ -139,9 +128,7 @@ class DiagnosticDagState:
             node_states.setdefault(node.id, "unmeasured")
 
         fsrs_states = (
-            dict(data.get("fsrs_states"))
-            if isinstance(data.get("fsrs_states"), dict)
-            else {}
+            dict(data.get("fsrs_states")) if isinstance(data.get("fsrs_states"), dict) else {}
         )
         return cls(
             workspace_id=str(data.get("workspace_id") or workspace_id),
@@ -223,7 +210,9 @@ class DiagnosticDagStore:
         version: int | None = None,
     ) -> DiagnosticDagState:
         state = self.load(workspace_id)
-        next_version = version if version is not None else (state.plan.version + 1 if state.plan.nodes else 1)
+        next_version = (
+            version if version is not None else (state.plan.version + 1 if state.plan.nodes else 1)
+        )
         tree = parse_mermaid_plan(mermaid_text, version=next_version)
         validate_plan_tree(tree)
         state.plan = tree

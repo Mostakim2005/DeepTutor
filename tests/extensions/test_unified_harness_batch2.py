@@ -65,7 +65,9 @@ def test_probe_mode_gating_and_e2e_tool_flow(tmp_path: Path, monkeypatch: Any) -
     # 1. Initialize DAG plan directly in LearningProgress
     plan_kwargs = cap.augment_kwargs(
         "dag_plan_init",
-        {"mermaid": 'graph TD\n    limits["Limits"] --> deriv["Derivatives"]\n    deriv --> chain["Chain Rule"]\n'},
+        {
+            "mermaid": 'graph TD\n    limits["Limits"] --> deriv["Derivatives"]\n    deriv --> chain["Chain Rule"]\n'
+        },
         ctx,
     )
     plan_res = asyncio.run(DagPlanInitTool().execute(**plan_kwargs))
@@ -85,7 +87,11 @@ def test_probe_mode_gating_and_e2e_tool_flow(tmp_path: Path, monkeypatch: Any) -
 
     step2_kwargs = cap.augment_kwargs(
         "dag_probe_step",
-        {"knowledge_point_id": "chain", "result": "incorrect", "feedback": "Missed inner derivative"},
+        {
+            "knowledge_point_id": "chain",
+            "result": "incorrect",
+            "feedback": "Missed inner derivative",
+        },
         ctx,
     )
     step2_res = asyncio.run(DagProbeStepTool().execute(**step2_kwargs))
@@ -145,7 +151,9 @@ def test_projection_preserves_existing_progress_and_legacy_fallback(tmp_path: Pa
 
     # Legacy fallback when LearningProgress is empty
     legacy_store.set_plan_from_mermaid("ws-leg", 'graph TD\n    a["Alpha"] --> b["Beta"]\n')
-    legacy_view = load_unified_dag_view("ws-leg", learning_store=learn_store, legacy_store=legacy_store)
+    legacy_view = load_unified_dag_view(
+        "ws-leg", learning_store=learn_store, legacy_store=legacy_store
+    )
     assert legacy_view["source"] == "legacy_fallback"
     assert legacy_view["topological_order"] == ["a", "b"]
 
@@ -182,7 +190,10 @@ def test_projection_preserves_existing_progress_and_legacy_fallback(tmp_path: Pa
 def test_compaction_hook_preserves_prefix_and_state_snapshots() -> None:
     messages = [
         {"role": "system", "content": "Foundation system prompt (must stay untouched)."},
-        {"role": "system", "content": "[Runtime context: mastery_session_mode]\nCurrent mode: `probe`."},
+        {
+            "role": "system",
+            "content": "[Runtime context: mastery_session_mode]\nCurrent mode: `probe`.",
+        },
         {"role": "user", "content": "u1 " + ("x" * 4000)},
         {"role": "system", "content": "[Diagnostic DAG Mode | stage=measure]"},
         {"role": "assistant", "content": "a1 " + ("y" * 4000)},

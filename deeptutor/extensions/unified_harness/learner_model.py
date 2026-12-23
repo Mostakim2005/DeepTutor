@@ -124,10 +124,14 @@ class LearnerModelStore:
         prop_id: str | None = None,
     ) -> dict[str, Any]:
         self.ensure_initialized()
-        clean_status = status if status in {"verified", "developing", "misconception"} else "developing"
+        clean_status = (
+            status if status in {"verified", "developing", "misconception"} else "developing"
+        )
         depth = round(min(1.0, max(0.0, float(mastery_depth))), 4)
         now_iso, now_ts = _utc_now()
-        pid = (prop_id or "").strip() or _stable_id("prop", f"{topic_id}:{statement.lower().strip()}")
+        pid = (prop_id or "").strip() or _stable_id(
+            "prop", f"{topic_id}:{statement.lower().strip()}"
+        )
         with self._connect() as conn:
             conn.execute(
                 """
@@ -145,7 +149,17 @@ class LearnerModelStore:
                     evidence_count = learner_propositions.evidence_count + 1,
                     source_capability = excluded.source_capability
                 """,
-                (pid, topic_id.strip(), cluster_slug.strip(), statement.strip(), clean_status, depth, now_iso, now_ts, source_capability.strip()),
+                (
+                    pid,
+                    topic_id.strip(),
+                    cluster_slug.strip(),
+                    statement.strip(),
+                    clean_status,
+                    depth,
+                    now_iso,
+                    now_ts,
+                    source_capability.strip(),
+                ),
             )
             conn.commit()
             row = conn.execute("SELECT * FROM learner_propositions WHERE id = ?", (pid,)).fetchone()
@@ -174,10 +188,19 @@ class LearnerModelStore:
                     last_seen_at = excluded.last_seen_at,
                     resolved = excluded.resolved
                 """,
-                (mid, topic_id.strip(), pattern.strip(), correction.strip(), now_iso, int(resolved)),
+                (
+                    mid,
+                    topic_id.strip(),
+                    pattern.strip(),
+                    correction.strip(),
+                    now_iso,
+                    int(resolved),
+                ),
             )
             conn.commit()
-            row = conn.execute("SELECT * FROM learner_misconceptions WHERE id = ?", (mid,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM learner_misconceptions WHERE id = ?", (mid,)
+            ).fetchone()
         return {**dict(row), "resolved": bool(row["resolved"])}
 
     def record_analogy(self, *, topic_id: str, analogy: str) -> dict[str, Any]:
@@ -210,7 +233,9 @@ class LearnerModelStore:
     ) -> dict[str, Any]:
         """Write back evidence observed outside Mastery (Chat, Solve, Research, YouTube)."""
         self.ensure_initialized()
-        clean_outcome = outcome if outcome in {"demonstrated", "missed", "clarified"} else "clarified"
+        clean_outcome = (
+            outcome if outcome in {"demonstrated", "missed", "clarified"} else "clarified"
+        )
         now_iso, now_ts = _utc_now()
         with self._connect() as conn:
             cur = conn.execute(
@@ -224,7 +249,9 @@ class LearnerModelStore:
             conn.commit()
 
         if clean_outcome == "missed" and note.strip():
-            self.record_misconception(topic_id=topic_id, pattern=note.strip()[:240], correction=correction)
+            self.record_misconception(
+                topic_id=topic_id, pattern=note.strip()[:240], correction=correction
+            )
         elif clean_outcome == "demonstrated":
             self.upsert_proposition(
                 topic_id=topic_id,

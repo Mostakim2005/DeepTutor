@@ -22,7 +22,6 @@ from deeptutor.extensions.youtube_queue.extractor import (
     ExtractedVideoTranscript,
     extract_youtube_transcript,
 )
-from deeptutor.video_learning.service import TimedMediaError, parse_youtube_url
 
 if TYPE_CHECKING:
     from fastapi import APIRouter, FastAPI, Request
@@ -183,6 +182,8 @@ async def ingest_youtube_url(
     export_func: ExportFunc | None = None,
 ) -> dict[str, Any]:
     """Ingest one YouTube URL idempotently by video ID."""
+    from deeptutor.video_learning.service import parse_youtube_url
+
     parsed = parse_youtube_url(url)
     if not force:
         existing = await ledger.get_by_video_id(parsed.video_id)
@@ -271,6 +272,8 @@ def create_youtube_queue_router(
         payload: YouTubeIngestRequest,
     ) -> dict[str, Any]:
         _assert_loopback(request)
+        from deeptutor.video_learning.service import TimedMediaError
+
         try:
             return await ingest_youtube_url(
                 url=payload.url,
@@ -297,6 +300,8 @@ def create_youtube_queue_router(
         results: list[dict[str, Any]] = []
         seen_in_batch: set[str] = set()
         for raw_url in payload.urls:
+            from deeptutor.video_learning.service import TimedMediaError, parse_youtube_url
+
             try:
                 parsed = parse_youtube_url(raw_url)
             except TimedMediaError as exc:

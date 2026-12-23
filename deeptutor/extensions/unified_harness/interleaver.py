@@ -36,9 +36,7 @@ _ERROR_DRILL_TEMPLATES: dict[ErrorType, dict[str, str]] = {
 
 def _ladder_stage(progress: LearningProgress, kp_id: str) -> str:
     attempts = [
-        att
-        for att in progress.quiz_attempts
-        if att.knowledge_point_id == kp_id and not att.voided
+        att for att in progress.quiz_attempts if att.knowledge_point_id == kp_id and not att.voided
     ]
     if any(att.independent and att.is_correct for att in attempts):
         return "cold"
@@ -110,7 +108,9 @@ def build_interleaved_batch(
     for _score, kp_id, role in scored_pool:
         if len(batch) >= 1 + max(0, decaying_count):
             break
-        if kp_id == last_kp_id and any(c[1] != last_kp_id and c[1] not in chosen for c in scored_pool):
+        if kp_id == last_kp_id and any(
+            c[1] != last_kp_id and c[1] not in chosen for c in scored_pool
+        ):
             continue
         kp, mid, _mname = find_knowledge_point(progress, kp_id)
         batch.append(
@@ -120,7 +120,9 @@ def build_interleaved_batch(
                 "module_id": mid,
                 "role": role,
                 "ladder_stage": _ladder_stage(progress, kp_id),
-                "reason": "Active error remediation." if role == "remediation" else "Decaying retention review.",
+                "reason": "Active error remediation."
+                if role == "remediation"
+                else "Decaying retention review.",
             }
         )
         chosen.add(kp_id)
@@ -140,7 +142,9 @@ def build_error_remediation_drill(
         _ERROR_DRILL_TEMPLATES[ErrorType.APPLICATION_ERROR],
     )
     label = kp_name or error_record.knowledge_point_id
-    context_note = error_record.ai_confirmation or error_record.self_attribution or "Missed attempt."
+    context_note = (
+        error_record.ai_confirmation or error_record.self_attribution or "Missed attempt."
+    )
     xref_id = build_xref_id("remediation", source_id or error_record.id, 1, label)
     return {
         "error_id": error_record.id,

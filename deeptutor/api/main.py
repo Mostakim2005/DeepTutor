@@ -552,11 +552,14 @@ from deeptutor.extensions.youtube_queue.router import (
 )
 
 mount_youtube_queue_routes(app)  # [FORK-HOOK: youtube_queue]
-from deeptutor.extensions.diagnostic_dag.router import (
-    mount_diagnostic_dag_routes,  # [FORK-HOOK: diagnostic_dag]
-)
+from deeptutor.modules.catalog import module_enabled as _module_enabled
 
-mount_diagnostic_dag_routes(app)  # [FORK-HOOK: diagnostic_dag]
+if _module_enabled("mastery"):  # [FORK-HOOK: diagnostic_dag]
+    from deeptutor.extensions.diagnostic_dag.router import (
+        mount_diagnostic_dag_routes,  # [FORK-HOOK: diagnostic_dag]
+    )
+
+    mount_diagnostic_dag_routes(app)  # [FORK-HOOK: diagnostic_dag]
 from deeptutor.extensions.unified_harness.enforcement import (
     mount_learning_enforcement_routes,  # [FORK-HOOK: unified_harness]
 )

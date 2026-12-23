@@ -135,7 +135,9 @@ def try_live_read(
             content_type = resp.headers.get("Content-Type", "")
             raw = resp.read().decode("utf-8", errors="replace")
     except (urllib.error.URLError, urllib.error.HTTPError, OSError) as exc:
-        logger.debug("Obsidian live read unavailable for '%s' (%s); falling back to disk.", ref, exc)
+        logger.debug(
+            "Obsidian live read unavailable for '%s' (%s); falling back to disk.", ref, exc
+        )
         return None
 
     if "application/json" in content_type.lower():

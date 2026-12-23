@@ -178,9 +178,7 @@ def parse_snapshot_markdown(text: str) -> dict[str, Any]:
     preferred_analogies = _as_str_list(
         fm.get("preferred_analogies")
     ) or _extract_markdown_section_bullets(body, ("analog", "explanation", "intuition"))
-    media_refs = _as_str_list(
-        fm.get("notebooklm_media_refs") or fm.get("media_refs")
-    )
+    media_refs = _as_str_list(fm.get("notebooklm_media_refs") or fm.get("media_refs"))
     raw_topics = fm.get("topics")
     topics = raw_topics if isinstance(raw_topics, list) else []
     raw_quiz = fm.get("quiz_items")
@@ -199,9 +197,7 @@ def parse_snapshot_markdown(text: str) -> dict[str, Any]:
         "title": title,
         "source_app": str(fm.get("source_app") or "gemini-notebook").strip(),
         "source_uri": str(fm.get("source_uri") or "").strip(),
-        "mastery_depth": normalize_mastery_depth(
-            fm.get("mastery_depth", fm.get("mastery", 0.0))
-        ),
+        "mastery_depth": normalize_mastery_depth(fm.get("mastery_depth", fm.get("mastery", 0.0))),
         "last_studied_at": fm.get("last_studied_at") or fm.get("updated_at") or fm.get("date"),
         "weak_spots": weak_spots,
         "preferred_analogies": preferred_analogies,
@@ -229,9 +225,16 @@ def _normalize_snapshot_dict(raw: dict[str, Any]) -> dict[str, Any]:
     topics: list[dict[str, Any]] = []
     for entry in raw.get("topics") or []:
         if isinstance(entry, str) and entry.strip():
-            topics.append({"name": entry.strip(), "mastery_depth": normalize_mastery_depth(raw.get("mastery_depth"))})
+            topics.append(
+                {
+                    "name": entry.strip(),
+                    "mastery_depth": normalize_mastery_depth(raw.get("mastery_depth")),
+                }
+            )
         elif isinstance(entry, dict):
-            name = str(entry.get("name") or entry.get("knowledge_point_id") or entry.get("id") or "").strip()
+            name = str(
+                entry.get("name") or entry.get("knowledge_point_id") or entry.get("id") or ""
+            ).strip()
             if not name:
                 continue
             t_iso, t_epoch = _parse_epoch(entry.get("last_studied_at") or studied_iso)
@@ -255,9 +258,7 @@ def _normalize_snapshot_dict(raw: dict[str, Any]) -> dict[str, Any]:
         "title": title,
         "source_app": str(raw.get("source_app") or "gemini-notebook").strip(),
         "source_uri": str(raw.get("source_uri") or "").strip(),
-        "mastery_depth": normalize_mastery_depth(
-            raw.get("mastery_depth", raw.get("mastery", 0.0))
-        ),
+        "mastery_depth": normalize_mastery_depth(raw.get("mastery_depth", raw.get("mastery", 0.0))),
         "last_studied_at": studied_iso,
         "last_studied_epoch": studied_epoch,
         "weak_spots": _as_str_list(raw.get("weak_spots")),
@@ -266,7 +267,9 @@ def _normalize_snapshot_dict(raw: dict[str, Any]) -> dict[str, Any]:
             raw.get("notebooklm_media_refs") or raw.get("media_refs")
         ),
         "topics": topics,
-        "quiz_items": list(raw.get("quiz_items") or []) if isinstance(raw.get("quiz_items"), list) else [],
+        "quiz_items": list(raw.get("quiz_items") or [])
+        if isinstance(raw.get("quiz_items"), list)
+        else [],
         "summary": str(raw.get("summary") or "").strip(),
         "raw_format": str(raw.get("raw_format") or "json"),
         "path_id": str(raw.get("path_id") or "").strip(),
@@ -281,7 +284,9 @@ def _row_to_snapshot(
 ) -> dict[str, Any]:
     ref_ts = now_ts if now_ts is not None else time.time()
     studied_epoch = float(row["last_studied_epoch"] or 0.0)
-    stale_days = round(max(0.0, (ref_ts - studied_epoch) / 86400.0), 2) if studied_epoch > 0 else 0.0
+    stale_days = (
+        round(max(0.0, (ref_ts - studied_epoch) / 86400.0), 2) if studied_epoch > 0 else 0.0
+    )
     return {
         "xref_id": str(row["xref_id"]),
         "cluster_slug": str(row["cluster_slug"]),
@@ -341,7 +346,9 @@ def _sync_snapshot_into_learning_progress(
                     )
                     updated += 1
 
-            existing_ev_ids = {ev.evidence_id for ev in progress.learning_evidence if ev.evidence_id}
+            existing_ev_ids = {
+                ev.evidence_id for ev in progress.learning_evidence if ev.evidence_id
+            }
             for topic in snapshot["topics"]:
                 lookup = (topic.get("id") or topic.get("name") or "").strip()
                 kp_id = kp_ids.get(lookup) or kp_ids.get(lookup.lower())
@@ -350,17 +357,23 @@ def _sync_snapshot_into_learning_progress(
                 depth = float(topic.get("mastery_depth", snapshot["mastery_depth"]))
                 ev_id = f"snapshot:{snapshot['xref_id']}:{kp_id}"
                 if ev_id not in existing_ev_ids:
-                    result = "correct" if depth >= 0.7 else ("partial" if depth >= 0.35 else "incorrect")
+                    result = (
+                        "correct" if depth >= 0.7 else ("partial" if depth >= 0.35 else "incorrect")
+                    )
                     progress.learning_evidence.append(
                         LearningEvidence(
                             evidence_id=ev_id,
                             knowledge_point_id=kp_id,
-                            timestamp=float(topic.get("last_studied_epoch") or snapshot["last_studied_epoch"]),
+                            timestamp=float(
+                                topic.get("last_studied_epoch") or snapshot["last_studied_epoch"]
+                            ),
                             source="gemini_notebook_snapshot",
                             assessment_type="qualitative",
                             result=result,
                             quality=depth,
-                            feedback="; ".join(topic.get("weak_spots") or snapshot["weak_spots"])[:400],
+                            feedback="; ".join(topic.get("weak_spots") or snapshot["weak_spots"])[
+                                :400
+                            ],
                         )
                     )
                     existing_ev_ids.add(ev_id)
@@ -372,10 +385,16 @@ def _sync_snapshot_into_learning_progress(
             if updated:
                 tx.emit(
                     "pentagram.snapshot_ingested",
-                    {"xref_id": snapshot["xref_id"], "cluster_slug": snapshot["cluster_slug"], "updates": updated},
+                    {
+                        "xref_id": snapshot["xref_id"],
+                        "cluster_slug": snapshot["cluster_slug"],
+                        "updates": updated,
+                    },
                 )
     except KeyError:
-        logger.debug("Snapshot target path_id %r not found; stored in snapshot ledger only.", path_id)
+        logger.debug(
+            "Snapshot target path_id %r not found; stored in snapshot ledger only.", path_id
+        )
     return updated
 
 
@@ -420,12 +439,17 @@ class StudySnapshotStore:
             use_json = (format_hint == "json") or (format_hint is None and stripped.startswith("{"))
             raw = json.loads(stripped) if use_json else parse_snapshot_markdown(payload)
             if not isinstance(raw, dict):
-                raise ValueError("Snapshot payload must decode to a JSON object or Markdown frontmatter.")
+                raise ValueError(
+                    "Snapshot payload must decode to a JSON object or Markdown frontmatter."
+                )
         elif isinstance(payload, dict):
             raw = dict(payload)
             if "markdown" in raw and isinstance(raw["markdown"], str) and not raw.get("xref_id"):
                 parsed = parse_snapshot_markdown(raw["markdown"])
-                raw = {**parsed, **{k: v for k, v in raw.items() if k != "markdown" and v not in (None, "")}}
+                raw = {
+                    **parsed,
+                    **{k: v for k, v in raw.items() if k != "markdown" and v not in (None, "")},
+                }
         else:
             raise ValueError("Unsupported snapshot payload type.")
 
@@ -526,7 +550,9 @@ class StudySnapshotStore:
         with self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
         now_ts = time.time()
-        items = [_row_to_snapshot(row, now_ts=now_ts, stale_after_days=stale_after_days) for row in rows]
+        items = [
+            _row_to_snapshot(row, now_ts=now_ts, stale_after_days=stale_after_days) for row in rows
+        ]
         if stale_only:
             items = [item for item in items if item["is_stale"]]
         return items

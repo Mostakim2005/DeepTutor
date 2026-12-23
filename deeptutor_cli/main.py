@@ -74,7 +74,9 @@ app.add_typer(module_app, name="module")
 register_module(module_app)
 from .pentagram_cmd import register as register_pentagram  # [FORK-HOOK: pentagram]
 
-pentagram_app = typer.Typer(help="Pentagram study snapshots and Anki lapse sync.")  # [FORK-HOOK: pentagram]
+pentagram_app = typer.Typer(
+    help="Pentagram study snapshots and Anki lapse sync."
+)  # [FORK-HOOK: pentagram]
 app.add_typer(pentagram_app, name="pentagram")  # [FORK-HOOK: pentagram]
 register_pentagram(pentagram_app)  # [FORK-HOOK: pentagram]
 
@@ -188,10 +190,14 @@ if sys.platform == "win32":
 
 @app.command()
 def serve(
-    host: str | None = typer.Option(None, help="Bind address (defaults to 127.0.0.1)."),  # [FORK-HOOK: pentagram]
+    host: str | None = typer.Option(
+        None, help="Bind address (defaults to 127.0.0.1)."
+    ),  # [FORK-HOOK: pentagram]
     port: int | None = typer.Option(None, help="Port number."),
     reload: bool = typer.Option(False, help="Enable auto-reload for development."),
-    allow_lan: bool = typer.Option(False, "--allow-lan", help="Bind 0.0.0.0 for LAN access."),  # [FORK-HOOK: pentagram]
+    allow_lan: bool = typer.Option(
+        False, "--allow-lan", help="Bind 0.0.0.0 for LAN access."
+    ),  # [FORK-HOOK: pentagram]
 ) -> None:
     """Start the DeepTutor API server."""
     import asyncio

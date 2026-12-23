@@ -44,6 +44,14 @@ async def test_runtime_brief_retains_live_objective_prerequisites_and_discovery(
             ],
         )
     )
+    enforcement_path = tmp_path / "learning_enforcement.json"
+    enforcement_path.write_text(
+        json.dumps({"level": "level_0_reference", "overrides": {}}), encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        "deeptutor.extensions.unified_harness.enforcement.default_enforcement_settings_path",
+        lambda: enforcement_path,
+    )
     monkeypatch.setattr("deeptutor.capabilities.mastery.tools._new_service", lambda: service)
     before = store.load("path").model_dump()
     full = await MasteryStatusTool().execute(_mastery_path_id="path")
@@ -105,6 +113,14 @@ async def test_native_pending_question_and_profile_remain_exact(tmp_path, monkey
                 preferences="Use connected explanations", time_budget="Two weeks"
             ),
         )
+    )
+    enforcement_path = tmp_path / "learning_enforcement.json"
+    enforcement_path.write_text(
+        json.dumps({"level": "level_0_reference", "overrides": {}}), encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        "deeptutor.extensions.unified_harness.enforcement.default_enforcement_settings_path",
+        lambda: enforcement_path,
     )
     monkeypatch.setattr("deeptutor.capabilities.mastery.tools._new_service", lambda: service)
     context = UnifiedContext(metadata={"mastery_mode": True, "mastery_path_id": "path"})

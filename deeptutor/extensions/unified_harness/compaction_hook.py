@@ -64,8 +64,10 @@ def _summarize_dropped_span(dropped: list[dict[str, Any]], *, max_chars: int = 2
     body = "\n".join(lines)
     if len(body) > max_chars:
         body = body[: max_chars - 3] + "..."
-    return f"[Compacted earlier context ({len(dropped)} messages)]\n{body}" if body else (
-        f"[Compacted earlier context ({len(dropped)} messages)]"
+    return (
+        f"[Compacted earlier context ({len(dropped)} messages)]\n{body}"
+        if body
+        else (f"[Compacted earlier context ({len(dropped)} messages)]")
     )
 
 
@@ -81,7 +83,9 @@ def maybe_compact_messages(
         return {"compacted": False, "tokens_before": 0, "tokens_after": 0, "dropped_count": 0}
 
     tokens_before = estimate_context_tokens(messages)
-    threshold = effective_compaction_threshold(context_window, settings_threshold=settings_threshold)
+    threshold = effective_compaction_threshold(
+        context_window, settings_threshold=settings_threshold
+    )
     if tokens_before < threshold or threshold <= 0:
         return {
             "compacted": False,

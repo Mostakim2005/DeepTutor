@@ -76,7 +76,9 @@ def test_learner_model_store_and_compact_snapshot(tmp_path: Path) -> None:
     assert res.json()["data"]["propositions"]
 
 
-def test_active_reading_cloze_occlusion_pack_and_promotion_gate(tmp_path: Path, monkeypatch) -> None:
+def test_active_reading_cloze_occlusion_pack_and_promotion_gate(
+    tmp_path: Path, monkeypatch
+) -> None:
     monkeypatch.setenv("DEEPTUTOR_OBSIDIAN_LIVE", "off")
     cards = extract_cloze_cards(
         "By **Kirchhoff's Current Law**, the sum of currents entering a node is zero ($\\sum I = 0$).",
@@ -99,7 +101,9 @@ def test_active_reading_cloze_occlusion_pack_and_promotion_gate(tmp_path: Path, 
     assert occ["masks"][0]["label"] == "Node A"
 
     assert build_gaussboard_deeplink("b1", obj_id="o2", page=3).startswith("gaussboard://open?")
-    assert build_mermaid_manager_deeplink("Diagrams/kcl.mmd").startswith("mermaid-manager://open?file=")
+    assert build_mermaid_manager_deeplink("Diagrams/kcl.mmd").startswith(
+        "mermaid-manager://open?file="
+    )
 
     hl_store = HighlightQueueStore(tmp_path / "hl.sqlite3")
     hl = hl_store.add_highlight(
@@ -177,8 +181,19 @@ def test_study_queue_aggregates_frontier_due_stale_and_20min_plan(tmp_path: Path
                     name="Basics",
                     order=0,
                     knowledge_points=[
-                        KnowledgePoint(id="kp_ohm", name="Ohm's Law", type=KnowledgeType.PROCEDURE, module_id="m1"),
-                        KnowledgePoint(id="kp_kcl", name="KCL", type=KnowledgeType.CONCEPT, module_id="m1", prerequisite_ids=["kp_ohm"]),
+                        KnowledgePoint(
+                            id="kp_ohm",
+                            name="Ohm's Law",
+                            type=KnowledgeType.PROCEDURE,
+                            module_id="m1",
+                        ),
+                        KnowledgePoint(
+                            id="kp_kcl",
+                            name="KCL",
+                            type=KnowledgeType.CONCEPT,
+                            module_id="m1",
+                            prerequisite_ids=["kp_ohm"],
+                        ),
                     ],
                 )
             ],

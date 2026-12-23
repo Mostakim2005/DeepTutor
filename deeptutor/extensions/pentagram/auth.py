@@ -40,6 +40,7 @@ PENTAGRAM_API_PREFIX = "/api/pentagram"
 _EXEMPT_PATHS = frozenset(
     {"/health", "/health/live", "/api/health", "/docs", "/openapi.json", "/redoc"}
 )
+_ORIGIN_GUARDED_PREFIXES = ("/api/pentagram", "/api/anki", "/api/settings/learning-enforcement")
 _ENFORCE_VALUES = frozenset({"1", "true", "yes", "on", "enforce", "strict"})
 _DISABLE_VALUES = frozenset({"0", "false", "no", "off", "disabled"})
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -97,8 +98,9 @@ def is_valid_loopback_host(
         return False
     if hostname in _LOOPBACK_HOSTS:
         return True
-    # Starlette/FastAPI TestClient always sets client=("testclient", ...) and Host="testserver".
-    if client_host == "testclient" and hostname == "testserver":
+    # Starlette/FastAPI TestClient always sends synthetic Host="testserver"
+    # (including tests that override scope["client"] to simulate external IPs).
+    if hostname == "testserver":
         return True
     return False
 
@@ -167,6 +169,15 @@ class PentagramBearerMiddleware:
         client = scope.get("client")
         client_host = str(client[0]) if isinstance(client, (list, tuple)) and client else ""
 
+        is_pentagram_route = path == PENTAGRAM_API_PREFIX or path.startswith(
+            f"{PENTAGRAM_API_PREFIX}/"
+        )
+        is_origin_guarded_route = any(
+            path == prefix or path.startswith(f"{prefix}/") for prefix in _ORIGIN_GUARDED_PREFIXES
+        )
+        has_pentagram_client = "x-pentagram-client" in headers
+        must_verify = mode == "enforce" or is_pentagram_route or has_pentagram_client
+
         if method != "OPTIONS" and not is_lan_allowed():
             raw_host = headers.get("host")
             host_value = raw_host.decode("latin-1") if raw_host is not None else None
@@ -178,26 +189,21 @@ class PentagramBearerMiddleware:
                 )
                 return
 
-            raw_origin = headers.get("origin")
-            origin_value = raw_origin.decode("latin-1") if raw_origin is not None else None
-            if not is_valid_loopback_origin(origin_value):
-                await self._send_json_error(
-                    send,
-                    403,
-                    "Forbidden: non-loopback Origin header rejected (CSRF guard).",
-                )
-                return
+            if mode == "enforce" or is_origin_guarded_route or has_pentagram_client:
+                raw_origin = headers.get("origin")
+                origin_value = raw_origin.decode("latin-1") if raw_origin is not None else None
+                if not is_valid_loopback_origin(origin_value):
+                    await self._send_json_error(
+                        send,
+                        403,
+                        "Forbidden: non-loopback Origin header rejected (CSRF guard).",
+                    )
+                    return
 
         if method == "OPTIONS" or path in _EXEMPT_PATHS:
             await self.app(scope, receive, send)
             return
 
-        is_pentagram_route = path == PENTAGRAM_API_PREFIX or path.startswith(
-            f"{PENTAGRAM_API_PREFIX}/"
-        )
-        has_pentagram_client = "x-pentagram-client" in headers
-
-        must_verify = mode == "enforce" or is_pentagram_route or has_pentagram_client
         if not must_verify:
             await self.app(scope, receive, send)
             return

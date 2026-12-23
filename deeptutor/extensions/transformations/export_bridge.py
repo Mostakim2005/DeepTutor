@@ -17,7 +17,6 @@ import urllib.parse
 import urllib.request
 import warnings
 
-from deeptutor.capabilities.obsidian import vault as vault_ops
 from deeptutor.extensions.pentagram.obsidian_live import (
     DEFAULT_OBSIDIAN_LIVE_URL,
     is_live_obsidian_enabled,
@@ -65,7 +64,7 @@ def build_insight_xref_id(source_id: str, insight_id: str) -> str:
 
 def _slugify(value: str, fallback: str = "insight") -> str:
     slug = re.sub(r"[^A-Za-z0-9._-]+", "-", (value or "").strip()).strip("-.")
-    return (slug[:80] or fallback)
+    return slug[:80] or fallback
 
 
 def build_obsidian_uri(vault_name: str, rel_path: str) -> str:
@@ -105,7 +104,12 @@ def resolve_vault_dir(
     registry = load_ecosystem_registry()
     vaults = registry.get("vaults")
     if isinstance(vaults, dict):
-        lookup_keys = (resolved_name, resolved_name.lower(), DEFAULT_OBSIDIAN_VAULT_NAME, "zettelkasten")
+        lookup_keys = (
+            resolved_name,
+            resolved_name.lower(),
+            DEFAULT_OBSIDIAN_VAULT_NAME,
+            "zettelkasten",
+        )
         for key in lookup_keys:
             path = _extract_vault_entry_path(vaults.get(key))
             if path is not None:
@@ -201,7 +205,11 @@ def _render_insight_markdown(
     created_at = str(insight.get("created_at") or now_iso)
     updated_at = str(insight.get("updated_at") or created_at)
     date_str = created_at[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", created_at) else now_iso[:10]
-    source_uri = str(insight.get("source_uri") or "").strip() or url or f"deeptutor://note/{insight_id or source_id or 'insight'}"
+    source_uri = (
+        str(insight.get("source_uri") or "").strip()
+        or url
+        or f"deeptutor://note/{insight_id or source_id or 'insight'}"
+    )
 
     raw_aliases = insight.get("aliases")
     aliases: list[str] = []
@@ -250,6 +258,8 @@ def _render_insight_markdown(
     body_lines.append(str(insight.get("content") or "").strip())
     body_lines.append("")
     body = "\n".join(body_lines)
+    from deeptutor.capabilities.obsidian import vault as vault_ops
+
     full_markdown = vault_ops._compose_note(frontmatter, body)
     return frontmatter, body, full_markdown
 
@@ -310,8 +320,12 @@ def _try_live_obsidian_put(
 
     existing = try_live_read(rel_path, timeout_s=min(timeout_s, 1.5))
     if existing is not None and not allow_overwrite:
-        existing_fm = existing.get("frontmatter") if isinstance(existing.get("frontmatter"), dict) else {}
+        existing_fm = (
+            existing.get("frontmatter") if isinstance(existing.get("frontmatter"), dict) else {}
+        )
         if not existing_fm and isinstance(existing.get("body"), str):
+            from deeptutor.capabilities.obsidian import vault as vault_ops
+
             existing_fm, _ = vault_ops.split_frontmatter(existing["body"])
         if _is_protected_human_note(existing_fm):
             patch = _owned_metadata_patch(frontmatter or {})
@@ -352,9 +366,7 @@ def _post_rag_ingest_event(
     timeout_s: float = 3.0,
 ) -> tuple[bool, int | None, str | None]:
     endpoint = (
-        rag_url
-        or get_service_url("ragManager", DEFAULT_RAG_MANAGER_URL)
-        or DEFAULT_RAG_MANAGER_URL
+        rag_url or get_service_url("ragManager", DEFAULT_RAG_MANAGER_URL) or DEFAULT_RAG_MANAGER_URL
     ).rstrip("/") + "/v1/ingest/event"
     token = rag_token if rag_token is not None else get_pentagram_token("ragManager")
     payload = {
@@ -426,6 +438,8 @@ def export_insight_to_obsidian_and_rag_sync(
     else:
         resolved_vault = resolve_vault_dir(vault_dir, vault_name=resolved_vault_name)
         if resolved_vault is not None:
+            from deeptutor.capabilities.obsidian import vault as vault_ops
+
             target = vault_ops._safe_join(resolved_vault, rel_path)
             if target.exists() and not allow_overwrite:
                 existing_fm, existing_body = vault_ops.split_frontmatter(

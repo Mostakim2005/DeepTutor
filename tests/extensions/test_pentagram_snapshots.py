@@ -124,7 +124,9 @@ def test_snapshot_router_http(tmp_path: Path) -> None:
     testclient = pytest.importorskip("fastapi.testclient")
 
     app = fastapi.FastAPI()
-    app.include_router(create_pentagram_snapshot_router(store=StudySnapshotStore(tmp_path / "s.db")))
+    app.include_router(
+        create_pentagram_snapshot_router(store=StudySnapshotStore(tmp_path / "s.db"))
+    )
     client = testclient.TestClient(app)
 
     resp = client.post(

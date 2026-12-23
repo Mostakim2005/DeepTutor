@@ -49,7 +49,10 @@ def test_cliproxyapi_preset_and_ollama_normalization(monkeypatch, tmp_path: Path
     monkeypatch.setenv(REGISTRY_ENV_VAR, str(reg))
 
     assert get_cliproxyapi_base_url() == "http://127.0.0.1:8317/v1"
-    assert normalize_ollama_url("http://localhost:11434/api/embed") == "http://127.0.0.1:11434/api/embed"
+    assert (
+        normalize_ollama_url("http://localhost:11434/api/embed")
+        == "http://127.0.0.1:11434/api/embed"
+    )
     assert normalize_ollama_url(default_path="/api/embed") == "http://127.0.0.1:11434/api/embed"
     assert "11434/api/embed" in EMBEDDING_PROVIDER_DEFAULT_ENDPOINTS["ollama"]
 
